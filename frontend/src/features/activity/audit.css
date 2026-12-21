@@ -1,0 +1,114 @@
+.audit .audit-table th:first-child {
+  width: 24%;
+}
+.audit .audit-table th:last-child {
+  width: 22%;
+}
+.audit-table td {
+  font-size: 14px;
+}
+.audit-table small,
+.audit-heading small,
+.audit-field small {
+  display: block;
+  color: var(--color-secondary);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.audit-note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-secondary);
+}
+.audit-chips {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.audit-chips button,
+.audit-table .emp-person span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.audit-action {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 14px;
+  color: var(--color-link);
+  background: #eef0fb;
+  font-size: 12px;
+  font-weight: 500;
+}
+.audit-archive,
+.audit-logout {
+  background: #f5f6fa;
+  color: var(--color-utility);
+}
+.audit-create,
+.audit-restore {
+  background: #e8f6ef;
+  color: #156a44;
+}
+.audit-heading {
+  padding: 16px;
+  background: #f5f6fa;
+  border-radius: 15px;
+}
+.audit-description {
+  margin-top: 0;
+}
+.audit .emp-details {
+  margin-bottom: 20px;
+}
+.audit-field {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 15px;
+  padding: 10px 0;
+  border-top: 1px solid #e8e8ed;
+}
+.audit-field strong,
+.audit-field div:only-of-type {
+  grid-column: 1/-1;
+}
+.audit-field div {
+  white-space: pre-wrap;
+}
+.audit summary {
+  cursor: pointer;
+  color: var(--color-link);
+  padding: 12px 0;
+}
+@media (max-width: 760px) {
+  .audit .audit-table tbody tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 32%);
+    gap: 5px;
+  }
+  .audit .audit-table td {
+    padding-left: 0;
+  }
+  .audit .audit-table td:first-child {
+    color: var(--color-ink);
+  }
+  .audit .audit-table td.emp-state {
+    text-align: right;
+  }
+  .audit .audit-table td:not(:first-child):not(.emp-state) {
+    grid-column: 1/-1;
+  }
+  .audit-table td:nth-child(2) small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .audit .emp-toolbar {
+    gap: 7px;
+  }
+}
+@media (max-width: 460px) {
+  .audit-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

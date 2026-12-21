@@ -1,0 +1,30 @@
+:root {
+  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-text: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --color-black: #000000;
+  --color-background: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-ink: #1b1f3b;
+  --color-secondary: #6b7085;
+  --color-action: #4f5bd5;
+  --color-link: #4351c9;
+  --color-link-dark: #7b85e6;
+  --color-border: #d2d2d7;
+  --color-border-strong: #86868b;
+  --color-graphite-a: #272729;
+  --color-graphite-b: #262629;
+  --color-graphite-c: #28282b;
+  --color-graphite-d: #2a2a2c;
+  --color-utility: #424245;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --radius-small: 5px;
+  --radius-control: 8px;
+  --radius-field: 12px;
+  --radius-card: 18px;
+  --radius-spotlight: 36px;
+  --radius-pill: 980px;
+}

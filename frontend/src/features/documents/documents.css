@@ -1,0 +1,128 @@
+.docs .doc-table th:first-child {
+  width: 37%;
+}
+.docs .doc-table th:last-child {
+  width: 11%;
+}
+.docs .doc-table td {
+  font-size: 14px;
+}
+.docs .doc-table :is(td, th):last-child {
+  text-align: right;
+}
+.doc-kind {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--color-link);
+  background: #eef0fb;
+  width: 40px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+.doc-kind.PDF {
+  color: #a32c26;
+  background: #fff0ed;
+}
+.docs .emp-person span,
+.docs .emp-notice span,
+.doc-link > *,
+.doc-results button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.doc-results {
+  max-height: 36vh;
+  overflow: auto;
+  margin-top: 12px;
+}
+.docs .doc-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  border-top: 1px solid #eeeef0;
+}
+.doc-results button:hover,
+.doc-results button:focus-visible {
+  background: #eef0fb;
+}
+.doc-results small,
+.doc-summary small {
+  display: block;
+  color: var(--color-secondary);
+  margin-top: 4px;
+}
+.doc-summary {
+  background: #f5f6fa;
+  border-radius: 14px;
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+}
+.doc-summary strong {
+  font-size: 17px;
+}
+.doc-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 58dvh;
+  margin: 14px auto;
+  box-shadow: 0 2px 12px #0002;
+}
+.doc-paging,
+.doc-chips {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.docs .doc-paging input[type='number'] {
+  width: 80px;
+}
+.doc-chips button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.docs textarea {
+  resize: vertical;
+}
+@media (max-width: 760px) {
+  .docs .doc-table tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 6px;
+  }
+  .docs .doc-table td {
+    font-size: 13px;
+  }
+  .docs .doc-table td:first-child {
+    color: var(--color-ink);
+  }
+  .docs .doc-table td:last-child {
+    padding-left: 0;
+  }
+}
+@media (max-width: 560px) {
+  .doc-link {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs .emp-actions,
+  .doc-paging {
+    gap: 8px;
+  }
+  .docs .doc-paging button.emp-secondary {
+    padding-inline: 10px;
+  }
+  .docs .doc-paging input[type='number'] {
+    width: 65px;
+  }
+}

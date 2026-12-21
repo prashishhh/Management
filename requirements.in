@@ -1,0 +1,12 @@
+Django~=5.2.8
+djangorestframework
+drf-spectacular
+nepali-datetime
+gunicorn
+pytest-django
+xlsxwriter
+fpdf2
+uharfbuzz
+pypdf
+pypdfium2
+cryptography

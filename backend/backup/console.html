@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeCan Management · Backup and recovery</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f6;color:#163239;font:16px/1.5 system-ui,sans-serif}
+header{background:#123c42;color:white;padding:18px 6%;font-weight:650}
+main{max-width:740px;margin:5vh auto;padding:0 20px 5vh}
+h1{letter-spacing:-1px;font-size:clamp(26px,5vw,36px);margin-bottom:0}
+h2{margin:0 0 12px;font-size:20px}
+section,form{background:white;border:1px solid #d3dfdf;border-radius:14px;padding:24px;margin:16px 0}
+label{display:block;margin:12px 0;font-weight:550}
+input,select,button{font:inherit;padding:10px 14px;border-radius:7px}
+input,select{display:block;width:100%;border:1px solid #9bb3b5;margin-top:4px;background:white}
+button{border:0;background:#00695d;color:white;cursor:pointer;font-weight:600;margin:6px 6px 0 0}
+button:disabled{opacity:.5}
+#restore{background:#a32e21}
+#logout{float:right;background:white;color:#123c42}
+#message,pre,output{white-space:pre-wrap;overflow-wrap:anywhere}
+#message{position:sticky;top:0;background:#fff1ce;padding:12px;border-radius:8px}
+#message:empty{display:none}
+output{font:bold 16px monospace}
+pre{font:inherit;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header>WeCan Management</header>
+<main>
+<button id="logout" hidden>Sign out</button>
+<h1>Backup and recovery</h1>
+<p id="mode">Checking office storage…</p>
+<p id="message" role="status"></p>
+<form id="login" hidden>
+<h2 id="title">Owner sign-in</h2>
+<label>Username<input name="username" autocomplete="username" maxlength="150" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" maxlength="4096" required></label>
+<button id="submit">Sign in</button>
+</form>
+<section id="backups" hidden>
+<h2>Office backups</h2>
+<pre id="status"></pre>
+<button id="enable">Enable backups</button>
+<div id="save" hidden>
+<p>Save this recovery code offline, separately from your backups. It appears only once. Anyone with this code and an archive can read your records.</p>
+<output id="key"></output>
+</div>
+<button id="create" hidden>Create and verify backup</button>
+</section>
+<form id="recovery" hidden>
+<h2>Restore office records</h2>
+<label>Available backup<select id="points"></select></label>
+<label id="upload">Choose an encrypted backup<input id="file" type="file" accept=".wcb"></label>
+<label>Recovery code<input id="code" type="password" autocomplete="off" required></label>
+<button>Verify and preview</button>
+<div id="preview" hidden>
+<pre id="summary"></pre>
+<p>Restoring replaces all current records and attachments and signs everyone out. The previous data folder will be retained on this Mac.</p>
+<label>Type RESTORE to confirm<input id="confirm" autocomplete="off"></label>
+<button id="restore" type="button">Restore this backup</button>
+</div>
+</form>
+</main>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const setup=new URLSearchParams(location.hash.slice(1)).get("setup")||"";
+history.replaceState(null,"",location.pathname);
+let csrf,mode,archives=[],fingerprint;
+const endpoint="/api/v1/recovery/";
+async function request(fields,url=endpoint,method=fields?"POST":"GET"){
+  const body=fields?new FormData():undefined;
+  if(fields){
+    for(const [name,value] of Object.entries(fields))body.append(name,value);
+    if(url===endpoint)body.append("setup",setup);
+  }
+  const response=await fetch(url,{method,body,headers:csrf?{"X-CSRFToken":csrf}:{}});
+  if(response.status===204)return;
+  const result=await response.json();
+  if(!response.ok)throw Error(result.detail||"Check your entries and try again.");
+  if(result.csrf)csrf=result.csrf;
+  return result;
+}
+async function run(task){
+  el("message").textContent="Working…";
+  const buttons=document.querySelectorAll("button");
+  buttons.forEach(b=>b.disabled=true);
+  try{el("message").textContent=await task()||""}
+  catch(error){el("message").textContent=error.message}
+  finally{buttons.forEach(b=>b.disabled=false)}
+}
+async function refresh(){
+  const state=await request();
+  mode=state.mode;
+  el("mode").textContent=mode==="ok"?"Local office · Online":"Office setup · "+mode.replaceAll("_"," ");
+  el("login").hidden=state.owner||!["ok","no_owner"].includes(mode);
+  el("logout").hidden=!state.signed_in;
+  el("backups").hidden=!state.owner;
+  el("recovery").hidden=!state.owner&&mode==="ok";
+  if(mode==="no_owner"){
+    el("title").textContent="First office setup";
+    el("submit").textContent="Create owner";
+    el("login").elements.password.autocomplete="new-password";
+  }
+  if(state.owner){
+    const b=state.backup;
+    el("enable").hidden=b.status!=="not_configured";
+    el("create").hidden=!el("enable").hidden||b.status==="metadata_error";
+    const lines=["Status · "+b.status];
+    if(b.last_verified)lines.push("Last verified · "+new Date(b.last_verified).toLocaleString());
+    for(const [name,online] of Object.entries(b.destinations)){
+      const copy=b.copies?.[name];
+      lines.push(name+" · "+(online?"available":"unavailable")+(copy?.error?" · copy failed":copy?.last_copy?" · copied "+new Date(copy.last_copy).toLocaleString():""));
+    }
+    el("status").textContent=lines.join("\n");
+  }
+  if(!el("recovery").hidden){
+    archives=(await request({action:"list"})).archives;
+    el("points").replaceChildren(new Option("Import a .wcb file",""));
+    archives.forEach((a,i)=>el("points").add(new Option(a.source+" · "+a.name,String(i))));
+    el("points").value=archives.length?"0":"";
+    resetPreview();
+  }
+}
+el("login").onsubmit=event=>{
+  event.preventDefault();
+  run(async()=>{
+    const fields=Object.fromEntries(new FormData(event.target));
+    if(mode==="no_owner")await request({...fields,action:"bootstrap"});
+    await request(fields,"/api/v1/auth/session/");
+    location.reload();
+  });
+};
+el("logout").onclick=()=>run(async()=>{await request(null,"/api/v1/auth/session/","DELETE");location.reload()});
+el("enable").onclick=()=>run(async()=>{
+  el("key").textContent=(await request({action:"enable"})).code;
+  el("save").hidden=false;
+  await refresh();
+  return "Save the code now, then create your first backup.";
+});
+el("create").onclick=()=>run(async()=>{
+  await request({action:"create"});
+  await refresh();
+  return "Local backup verified. Check the destination status below.";
+});
+function resetPreview(){
+  el("upload").hidden=el("points").value!=="";
+  el("file").required=!el("upload").hidden;
+  el("preview").hidden=true;
+  fingerprint="";
+  el("confirm").value="";
+}
+for(const id of ["points","file","code"])el(id).oninput=resetPreview;
+function selection(){
+  const a=archives[el("points").value];
+  return {code:el("code").value,...(a?{source:a.source,name:a.name}:{archive:el("file").files[0]})};
+}
+el("recovery").onsubmit=event=>{
+  event.preventDefault();
+  run(async()=>{
+    resetPreview();
+    const result=await request({action:"verify",...selection()});
+    fingerprint=result.fingerprint;
+    el("summary").textContent=[new Date(result.created).toLocaleString()+" · "+result.kind,
+      ...Object.entries({...result.counts,...result.settings}).map(([k,v])=>k.replaceAll("_"," ")+" · "+v)].join("\n");
+    el("preview").hidden=false;
+    return "Verified successfully. Review the snapshot before restoring.";
+  });
+};
+el("restore").onclick=()=>run(async()=>{
+  const result=await request({action:"restore",...selection(),fingerprint,confirm:el("confirm").value});
+  el("recovery").reset();
+  el("key").textContent="";
+  el("save").hidden=true;
+  await refresh();
+  return "Restored. Sign in again."+(result.previous?" Previous folder · "+result.previous:"");
+});
+run(refresh);
+</script>
+</body></html>

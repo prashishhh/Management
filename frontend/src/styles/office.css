@@ -1,0 +1,25 @@
+.admin-portal { font-size:16px; line-height:normal; letter-spacing:normal; }
+.admin-portal h2 { letter-spacing:normal; }
+.admin-portal .admin-panel, .admin-search-wrapper, .admin-metric, .admin-table-search { min-width:0; }
+.admin-topbar-actions { margin-left:auto; }
+.admin-user-info strong { max-width:170px; overflow:hidden; text-overflow:ellipsis; }
+.admin-queue-grid strong, .admin-metric-value, .admin-legend-label-text { overflow-wrap:anywhere; }
+.admin-queue-grid strong { text-transform:capitalize; }
+.admin-metric-value-row, .admin-dashboard-heading, .admin-table-filters { flex-wrap:wrap; gap:8px; }
+.admin-panel .admin-table-search { min-width:min(150px, 100%); }
+.admin-panel .admin-table-search input { width:100%; }
+.office-scroll { overflow-x:auto; }
+.office-scroll td { overflow-wrap:anywhere; min-width:98px; max-width:340px; }
+.office-scroll a { color:var(--admin-ink); }
+.office-pages { display:flex; align-items:center; justify-content:space-between; margin-top:16px; font-size:13px; }
+.office-pages button, .admin-panel[role=alert] button { border:0; padding:10px; border-radius:10px; background:var(--admin-bg); cursor:pointer; }
+.admin-portal .admin-table-empty { text-align:center; color:var(--admin-muted); font-size:14px; padding:24px 0; }
+.admin-portal .admin-chart-empty { font-size:14px; }
+@media (min-width:769px) { .admin-queue-grid { grid-template-columns:repeat(var(--items),minmax(0,1fr)); } }
+@media (max-width:1024px) { .admin-portal { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:580px) {
+  .admin-topbar .admin-user { padding:0; }
+  .admin-queue-grid article { padding:12px; }
+  .admin-queue-grid strong { font-size:21px; }
+  .admin-revenue-bars { gap:4px; }
+}

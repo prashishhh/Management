@@ -1,0 +1,81 @@
+.account-password .emp-body {
+  display: grid;
+  gap: 14px;
+}
+.account-password label:not(.account-show) {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.account-password label:not(.account-show) input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #d9dbe3;
+  border-radius: 10px;
+  background: white;
+  font-size: 15px;
+}
+.account-password label:not(.account-show) input:focus {
+  outline: none;
+  border-color: var(--color-action);
+  box-shadow: 0 0 0 3px rgb(79 91 213 / 15%);
+}
+.account-show {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-secondary);
+}
+.admin-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: auto;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--admin-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.admin-account:hover {
+  background: #f0f1f6;
+}
+.admin-account svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+.admin-account + .admin-signout {
+  margin-top: 0;
+}
+.account-layer {
+  display: contents;
+}
+.emp .account-password label.account-show {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+.emp .account-password .account-show input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--color-action);
+}

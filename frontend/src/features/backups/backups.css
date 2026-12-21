@@ -1,0 +1,220 @@
+.backups .admin-dashboard-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.backups .admin-dashboard-heading p,
+.backup-guide p,
+.backup-status p {
+  margin: 4px 0 0;
+  color: var(--color-secondary);
+  font-size: 13px;
+}
+.backups .admin-dashboard-heading button.emp-secondary {
+  background: white;
+}
+.backup-status h2,
+.backup-guide h2 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.backup-status [role='alert'] {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff2f0;
+  color: #981c15;
+}
+.backup-destinations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 18px 0 12px;
+}
+.backup-destinations article {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--color-background);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.backup-destinations article > strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+}
+.backup-status details,
+.backup-preview details {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.backup-status summary,
+.backup-preview summary {
+  cursor: pointer;
+  color: var(--color-link);
+  font-weight: 500;
+}
+.backup-table td {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.backup-table small {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.backup-table th:last-child {
+  width: 190px;
+}
+.backup-row-actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+.backup-row-actions a.emp-link {
+  text-decoration: none;
+}
+.backup-guide ol,
+.recovery-steps {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.backup-code {
+  display: block;
+  margin: 14px 0;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--color-background);
+  font: 600 18px/1.5 ui-monospace, 'SF Mono', Menlo, monospace;
+  letter-spacing: 0.04em;
+  text-align: center;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.backup-preview {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--color-background);
+  font-variant-numeric: tabular-nums;
+}
+.backup-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.backup-preview-head small {
+  display: block;
+  color: var(--color-secondary);
+  font-size: 12px;
+}
+.backup-counts,
+.backup-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.backup-counts div,
+.backup-settings div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: white;
+  min-width: 0;
+}
+.backup-counts dt,
+.backup-settings dt {
+  font-size: 12px;
+  color: var(--color-secondary);
+}
+.backup-counts dd,
+.backup-settings dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.backup-settings dd {
+  font-size: 14px;
+}
+.backup-settings {
+  margin-top: 10px;
+}
+.backup-danger {
+  margin: 16px 0 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff2f0;
+  color: #7a1712;
+}
+.backup-danger p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.emp label.backup-ack {
+  margin-bottom: 14px;
+  gap: 10px;
+  font-size: 14px;
+}
+
+/* Recovery screen when the office cannot open. */
+.recovery .recovery-panel {
+  width: min(100%, 520px);
+}
+.recovery-badge {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 0 20px;
+  border-radius: 18px;
+  background: #fff2e4;
+  color: #a54b03;
+  font: 700 26px/1 var(--font-display);
+}
+.recovery-body {
+  display: grid;
+  gap: 14px;
+  font-size: 15px;
+}
+.recovery-body p {
+  margin: 0;
+  color: var(--color-utility);
+}
+.recovery .login-panel button.recovery-check {
+  display: flex;
+  margin: 18px auto 0;
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--color-link);
+  font-size: 15px;
+}
+.recovery-foot {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--color-secondary);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+@media (max-width: 760px) {
+  .backup-table th:nth-child(3),
+  .backup-table td:nth-child(3) {
+    display: none;
+  }
+  .backup-table th:last-child {
+    width: auto;
+  }
+  .backup-row-actions {
+    flex-wrap: wrap;
+  }
+}
+.backups .emp-directory {
+  min-height: 0;
+}

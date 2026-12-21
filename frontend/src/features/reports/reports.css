@@ -1,0 +1,133 @@
+.reports .admin-dashboard-heading,
+.report-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.reports .admin-dashboard-heading button.emp-secondary {
+  background: white;
+}
+.reports .admin-dashboard-heading button.emp-secondary:hover {
+  background: #e8e8ed;
+}
+.reports .report-toolbar {
+  padding-block: 18px;
+}
+.report-toolbar p,
+.report-panel p {
+  font-size: 13px;
+  color: var(--color-secondary);
+  margin: 4px 0 0;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.report-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.report-panel .emp-toolbar {
+  min-height: 36px;
+}
+.report-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.report-panel h2 svg {
+  width: 19px;
+  height: 19px;
+  color: var(--color-link);
+}
+.report-panel h3 {
+  font-weight: 600;
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.reports .report-panel select {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  height: 36px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.report-value {
+  display: block;
+  font-size: clamp(21px, 2vw, 29px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  margin: 16px 0 0;
+}
+.report-breakdown {
+  margin-top: 20px;
+}
+.report-breakdown dl {
+  max-height: 360px;
+  overflow: auto;
+  margin: 0;
+}
+.report-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 8px 0;
+}
+.report-row dd {
+  font-weight: 550;
+  margin: 0;
+}
+.report-track {
+  width: 100%;
+  background: #f1f2f6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.report-track span {
+  display: block;
+  height: 6px;
+  background: var(--color-action);
+  border-radius: 8px;
+}
+.reports .emp-actions {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+@media (max-width: 960px) {
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .reports .admin-dashboard-heading {
+    align-items: stretch;
+  }
+  .reports .admin-dashboard-heading .emp-links,
+  .report-toolbar .emp-links {
+    width: 100%;
+  }
+  .reports .admin-dashboard-heading .emp-links button {
+    flex: 1;
+  }
+  .reports .admin-panel {
+    padding: 16px;
+  }
+  .reports .emp-toolbar {
+    gap: 6px;
+  }
+  .reports .report-panel .emp-toolbar select {
+    font-size: 13px;
+    max-width: 150px;
+  }
+}
