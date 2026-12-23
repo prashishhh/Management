@@ -22,7 +22,7 @@ const fit = async () =>
         ),
     ),
   );
-const origin = 'http://127.0.0.1:5181';
+const origin = process.env.QA_ORIGIN;
 const route = (path) => page.goto(origin + path);
 const dialog = page.locator('dialog[open]').first();
 const activeButton = (name) => dialog.getByRole('button', { name, exact: true }).click();

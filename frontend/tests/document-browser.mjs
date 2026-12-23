@@ -23,7 +23,7 @@ const fit = async () =>
     ),
   );
 async function login(user) {
-  await page.goto('http://127.0.0.1:5181/documents');
+  await page.goto(process.env.QA_ORIGIN + '/documents');
   await page.fill('#username', user);
   await page.fill('#password', QA_PASSWORD);
   await click('Sign in');
@@ -32,6 +32,7 @@ async function login(user) {
 const fill = async (name, file = QA_IMAGE) => {
   await click('Upload file');
   await field('file').setInputFiles(file);
+  await click('OK');
   await field('title').fill(name);
   await field('category').fill('Document test');
 };
@@ -71,7 +72,7 @@ try {
   await signOut();
   await login('qaowner');
   await fill('Office policy', process.env.QA_PDF);
-  await click('Upload');
+  await click('OK, upload');
   await click('Preview Office policy');
   await preview(1);
   await click('Next');
@@ -94,7 +95,7 @@ try {
   await button('Preview Office policy 2026').waitFor();
   await fill('Employee certificate');
   await pick('employee', 'Asha Karki');
-  await click('Upload');
+  await click('OK, upload');
   await click('Preview Employee certificate');
   await preview(1);
   await click('Details');
@@ -102,7 +103,7 @@ try {
   await click('Close');
   await fill('Shipping receipt');
   await pick('expense', 'Document shipment');
-  await click('Upload');
+  await click('OK, upload');
   await button('Preview Shipping receipt').waitFor();
   await click('Filters');
   await field('category').fill('Document test');
@@ -154,23 +155,28 @@ try {
     assert.equal(await button(name).count(), 0);
   await click('Close');
   await page.setViewportSize({ width: 375, height: 812 });
-  await fill('Staff attachment', {
+  await click('Upload file');
+  await field('file').setInputFiles({
     name: 'bad.png',
     mimeType: 'image/png',
     buffer: Buffer.from('bad'),
   });
+  await page.getByText(/Unreadable/).waitFor();
+  assert.ok(await button('OK').isDisabled());
+  await page.locator('dialog dialog').getByRole('button', { name: 'Cancel' }).click();
+  await field('file').setInputFiles(QA_IMAGE);
+  await click('OK');
+  await field('title').fill('Staff attachment');
+  await field('category').fill('Document test');
   assert.deepEqual(
     await page.getByRole('combobox', { name: 'Link to' }).locator('option').allTextContents(),
     ['Expense', 'Letter'],
   );
-  await click('Upload');
+  await click('OK, upload');
   await page.getByText(/Select a linked record/).waitFor();
   await pick('letter', 'Document request');
   await fit();
-  await click('Upload');
-  await page.getByText(/Unreadable/).waitFor();
-  await field('file').setInputFiles(QA_IMAGE);
-  await click('Upload');
+  await click('OK, upload');
   await button('Preview Staff attachment').waitFor();
   await click('Filters');
   await page.getByRole('combobox', { name: 'Linked record' }).selectOption('letter');

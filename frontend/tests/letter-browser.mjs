@@ -23,7 +23,7 @@ const fit = async () =>
     ),
   );
 async function login(user) {
-  await page.goto('http://127.0.0.1:5181/letters');
+  await page.goto(process.env.QA_ORIGIN + '/letters');
   await page.fill('#username', user);
   await page.fill('#password', QA_PASSWORD);
   await click('Sign in');
@@ -39,6 +39,7 @@ try {
   await field('party').fill('Department of Education');
   await field('subject').fill('Request for annual report');
   await field('scan').setInputFiles(QA_IMAGE);
+  await click('OK');
   await click('Save letter');
   const ref = 'OFF/IN/2024/0001';
   await show(ref);
@@ -137,7 +138,7 @@ try {
   await show('2 letters');
   assert.equal(await button('Archived letters').count(), 0);
   await click('Attachments for ' + ref);
-  await button('Upload attachment').waitFor();
+  await field('scan').waitFor();
   assert.equal(await button('History').count(), 0);
   assert.equal(await button('Archive letter').count(), 0);
   await click('Edit letter');
@@ -153,10 +154,14 @@ try {
     mimeType: 'image/png',
     buffer: Buffer.from('invalid'),
   });
+  await page.getByText(/Unreadable file/).waitFor();
+  await page.locator('dialog dialog').getByRole('button', { name: 'Cancel' }).click();
   await click('Save letter');
-  await page.getByText(/Attachment upload failed/).waitFor();
+  await show('3 letters');
+  await click('Attachments for OFF/IN/2025/0001');
   await field('scan').setInputFiles(QA_IMAGE);
-  await click('Upload attachment');
+  await click('OK, upload');
+  await page.locator('dialog').getByText('portrait.png uploaded.').waitFor();
   await show('Attachments (1)');
   await click('Close');
   await show('3 letters');

@@ -1,4 +1,5 @@
 import { Field } from '../../registers/components/Controls';
+import FileChooser from '../../registers/components/FileChooser';
 export function Suggestions({ names }) {
   return (
     <>
@@ -31,11 +32,14 @@ export function Amount({ label, name, value, required }) {
     />
   );
 }
-export function ReceiptInput() {
+export function ReceiptInput({ book, upload, disabled }) {
   return (
-    <Field wide label="Receipts">
-      <input name="files" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple />
-      <small className="emp-muted">Up to 10 PDF, PNG or JPEG files, 10 MiB each.</small>
-    </Field>
+    <FileChooser
+      multiple
+      name="files"
+      label={book.files + (upload ? '' : ' (optional)')}
+      help="Up to 10 PDF, PNG or JPEG files, 10 MB each."
+      {...{ upload, disabled }}
+    />
   );
 }

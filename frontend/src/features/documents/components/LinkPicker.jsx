@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Dialog, Field, Pages } from '../../registers/components/Controls';
 import { readRegister } from '../../registers/api';
-import { allowedLinks, links, recordName } from '../model/document';
+import { allowedLinks, collection, links, recordName } from '../model/document';
 import useRecords from '../../../hooks/useRecords';
 import LoadState from '../../../components/ui/LoadState';
 
@@ -10,7 +10,7 @@ function Results({ kind, search, archived, select }) {
   const params = new URLSearchParams({ page });
   if (search.trim()) params.set('search', search.trim());
   if (archived) params.set('archived', 'true');
-  const state = useRecords(kind + 's/?' + params, readRegister);
+  const state = useRecords(collection(kind) + '/?' + params, readRegister);
   if (!state.data) return <LoadState {...state} />;
   if (!state.data.count) return <p>No matching records.</p>;
   return (
@@ -43,7 +43,7 @@ function PickerDialog({ kind, allowArchived, select, close }) {
     <Dialog title={'Select ' + kind} close={close}>
       <div className="emp-body">
         <Field
-          label={'Search ' + kind + 's'}
+          label={'Search ' + collection(kind)}
           type="search"
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.preventDefault();

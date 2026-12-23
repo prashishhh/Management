@@ -5,11 +5,13 @@ import { AdminIcon } from '../../../components/ui/AdminIcon';
 import { Pages } from '../../registers/components/Controls';
 import { money } from '../model/expense';
 import { readExpenses } from '../api';
+import { countFiles } from '../../registers/files';
+import { expenses } from '../model/books';
 import Summary from './Summary';
-export default function Register({ params, archived, owner, view, clear }) {
+export default function Register({ book, params, archived, owner, view, clear }) {
   const [page, setPage] = useState(1);
   const state = useRecords(
-    'expenses/?page=' + page + (archived ? '&archived=true' : '') + '&' + params,
+    book.path + '/?page=' + page + (archived ? '&archived=true' : '') + '&' + params,
     readExpenses,
   );
   if (!state.data) return <LoadState {...state} />;
@@ -18,31 +20,40 @@ export default function Register({ params, archived, owner, view, clear }) {
     return (
       <div className="emp-empty">
         <span className="emp-illustration">
-          <AdminIcon name="orders" />
+          <AdminIcon name={book.icon} />
         </span>
         <h3>
-          {params ? 'No matching expenses' : archived ? 'No archived expenses' : 'No expenses yet'}
+          {params ? 'No matching ' : archived ? 'No archived ' : 'No '}
+          {book.path}
+          {params || archived ? '' : ' yet'}
         </h3>
         {params ? (
           <button className="emp-link" onClick={clear}>
             Clear search and filters
           </button>
         ) : (
-          !archived && <p>Add an expense to start tracking spending.</p>
+          !archived && <p>{book.empty}</p>
         )}
       </div>
     );
   return (
     <>
       {!archived ? (
-        <Summary {...{ params, owner }} />
+        <Summary {...{ book, params, owner }} />
       ) : (
         <div className="emp-caption">{data.count} archived · Excluded from totals</div>
       )}
       <table className="emp-table exp-table">
         <thead>
           <tr>
-            {['Expense', 'Date', 'Category', 'Payment', 'Receipts', 'Amount'].map((name) => (
+            {[
+              book === expenses ? 'Expense' : book.title.label,
+              'Date',
+              'Category',
+              'Payment',
+              book.files,
+              'Amount',
+            ].map((name) => (
               <th key={name}>{name}</th>
             ))}
           </tr>
@@ -53,10 +64,10 @@ export default function Register({ params, archived, owner, view, clear }) {
               <td>
                 <button className="emp-person">
                   <span>
-                    {row.title}
+                    {row[book.title.name]}
                     <small>
-                      {row.expense_code}
-                      {row.vendor ? ' · ' + row.vendor : ''}
+                      {row[book.code]}
+                      {row[book.detail.name] ? ' · ' + row[book.detail.name] : ''}
                     </small>
                   </span>
                 </button>
@@ -70,15 +81,13 @@ export default function Register({ params, archived, owner, view, clear }) {
               <td>
                 <button
                   className="emp-link"
-                  aria-label={'Receipts for ' + row.expense_code}
+                  aria-label={book.files + ' for ' + row[book.code]}
                   onClick={(e) => {
                     e.stopPropagation();
-                    view(row, 'Receipts');
+                    view(row, book.files);
                   }}
                 >
-                  {row.receipt_count
-                    ? row.receipt_count + ' file' + (row.receipt_count === 1 ? '' : 's')
-                    : 'No receipt'}
+                  {row[book.fileCount] ? countFiles(row[book.fileCount]) : 'No ' + book.file}
                 </button>
               </td>
               <td className="emp-state">{money(row.amount)}</td>

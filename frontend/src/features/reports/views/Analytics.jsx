@@ -4,9 +4,8 @@ import { money } from '../../expenses/model/expense';
 import { listedSections, reportSections } from '../model/report';
 import Breakdown from '../components/Breakdown';
 function Panel({ section }) {
-  const { title, icon, note, total, money: currency, groups, preferredGroup } = section;
+  const { title, icon, note, total, money: currency, groups, preferredGroup, selectable } = section;
   const [group, setGroup] = useState(preferredGroup || 'categories');
-  const selectable = title === 'Expenses';
   const selected = selectable ? groups.filter((item) => item.key === group) : groups;
   return (
     <article className="admin-panel report-panel" aria-label={title}>
@@ -17,7 +16,7 @@ function Panel({ section }) {
         </h2>
         {selectable && (
           <select
-            aria-label="Group expenses by"
+            aria-label={'Group ' + title.toLowerCase() + ' by'}
             value={group}
             onChange={(e) => setGroup(e.target.value)}
           >

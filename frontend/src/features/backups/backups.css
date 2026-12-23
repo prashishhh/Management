@@ -218,3 +218,8 @@
 .backups .emp-directory {
   min-height: 0;
 }
+.backup-destinations .backup-reason {
+  margin-top: 10px;
+  color: #a01c13;
+  font-size: 13px;
+}

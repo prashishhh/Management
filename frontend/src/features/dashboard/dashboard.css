@@ -148,6 +148,68 @@
   font-weight: 600;
 }
 
+/* Income and expenses */
+.dash-flow {
+  grid-column: 1 / -1;
+}
+.dash-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.dash-totals div {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--dash-soft);
+}
+.dash-totals dt {
+  font-size: 12px;
+  color: var(--dash-muted);
+}
+.dash-totals dd {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--dash-navy);
+}
+.dash-totals .dash-plus {
+  color: #1f7a4a;
+}
+.dash-totals .dash-minus {
+  color: #b23230;
+}
+.dash-key {
+  display: flex;
+  gap: 18px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--dash-muted);
+}
+.dash-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.dash .dash-in {
+  background: #3fa36b;
+}
+.dash .dash-out {
+  background: var(--color-action);
+}
+.dash-pairs b {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 0;
+}
+
 /* Stat cards */
 .dash-stat > small {
   font-size: 12px;

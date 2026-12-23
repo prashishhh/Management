@@ -1,5 +1,5 @@
 import Employees from '../employees/Employees';
-import Expenses from '../expenses/Expenses';
+import Expenses, { Income } from '../expenses/Expenses';
 import Leave from '../leave/Leave';
 import Letters from '../letters/Letters';
 import Documents from '../documents/Documents';
@@ -14,6 +14,7 @@ const registers = {
   '/employees': Employees,
   '/employee-leaves': Leave,
   '/expenses': Expenses,
+  '/income': Income,
   '/letters': Letters,
   '/documents': Documents,
   '/payroll': Payroll,

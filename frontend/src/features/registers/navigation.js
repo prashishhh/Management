@@ -5,6 +5,12 @@ export const navigation = [
     path: '/expenses',
     icon: 'orders',
   },
+  {
+    label: 'Income',
+    path: '/income',
+    icon: 'income',
+    owner: true,
+  },
   { label: 'Employees', path: '/employees', icon: 'dealers', group: 'Office' },
   {
     label: 'Leave',

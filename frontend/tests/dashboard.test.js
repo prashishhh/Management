@@ -36,6 +36,21 @@ test('period data preserves cents, fills gaps and limits recent rows', async (t)
   assert.equal(result.previous.total_npr, '100.00');
 });
 
+test('only the owner period loads income, on the same months', async (t) => {
+  const paths = [];
+  t.mock.method(globalThis, 'fetch', async (path) => {
+    paths.push(path);
+    return Response.json({ count: 1, results: [], total_npr: '5.00', monthly: { '2024-04': '5.00' } });
+  });
+  assert.equal((await loadPeriod('2024-05-31/3')).income, null);
+  assert.ok(paths.every((path) => !path.includes('income')));
+  const { income } = await loadPeriod('2024-05-31/3/owner');
+  assert.deepEqual(
+    income.series.map((row) => row.amount),
+    ['0', '5.00', '0'],
+  );
+});
+
 test('breakdown and comparison handle blank and populated periods', () => {
   assert.deepEqual(comparison(5, 0), {});
   assert.deepEqual(comparison(75, 100), { badgeText: '25.0%', badgeTrend: 'down' });
@@ -51,7 +66,7 @@ test('staff navigation excludes owner-only features', () => {
     navigationFor('staff').map((item) => item.label),
     ['Overview', 'Expenses', 'Employees', 'Letters', 'Documents'],
   );
-  assert.equal(navigationFor('owner').length, 10);
+  assert.equal(navigationFor('owner').length, 11);
 });
 
 import {

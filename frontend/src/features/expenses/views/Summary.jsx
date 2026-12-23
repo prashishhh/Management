@@ -4,18 +4,19 @@ import LoadState from '../../../components/ui/LoadState';
 import { Dialog, Failure, useAction } from '../../registers/components/Controls';
 import { money } from '../model/expense';
 import { readExpenses, download } from '../api';
+import { expenses } from '../model/books';
 const groups = {
   categories: 'Category',
   payment_methods: 'Payment method',
   monthly: 'Month',
   yearly: 'Year',
 };
-export default function Summary({ params, owner }) {
+export default function Summary({ book, params, owner }) {
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState('categories');
   const [calendar, setCalendar] = useState('AD');
   const { busy, error, run } = useAction();
-  const state = useRecords('expenses/summary/?calendar=' + calendar + '&' + params, readExpenses);
+  const state = useRecords(book.path + '/summary/?calendar=' + calendar + '&' + params, readExpenses);
   const data = state.data;
   const items = Object.entries(data?.[group] || {});
   if (['monthly', 'yearly'].includes(group)) items.reverse();
@@ -26,7 +27,7 @@ export default function Summary({ params, owner }) {
         <>
           <div>
             <small>
-              {data.count} {data.count === 1 ? 'expense' : 'expenses'} · Total
+              {data.count} {data.count === 1 ? book.one : book.many} · Total
             </small>
             <strong>{money(data.total_npr)}</strong>
           </div>
@@ -43,7 +44,10 @@ export default function Summary({ params, owner }) {
                   disabled={busy}
                   onClick={() =>
                     run(() =>
-                      download('expenses/export/?type=' + type + '&' + params, 'expenses.' + type),
+                      download(
+                        book.path + '/export/?type=' + type + '&' + params,
+                        book.path + '.' + type,
+                      ),
                     )
                   }
                 >
@@ -59,7 +63,7 @@ export default function Summary({ params, owner }) {
       )}
       <Failure message={error} />
       {open && (
-        <Dialog title="Expense breakdown" close={() => setOpen(false)}>
+        <Dialog title={book === expenses ? 'Expense breakdown' : 'Income breakdown'} close={() => setOpen(false)}>
           <div className="emp-body">
             <div className="emp-grid">
               <label>

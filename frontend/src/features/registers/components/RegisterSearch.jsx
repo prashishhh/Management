@@ -10,6 +10,7 @@ export default function RegisterSearch({ search, setSearch, path }) {
     '/payroll': 'Search by employee name, reference or note',
     '/employee-leaves': 'Search by employee name or leave category',
     '/expenses': 'Search by title, code, vendor or category',
+    '/income': 'Search by payer, code, reference or category',
     '/employees': 'Search by name, code, department or position',
     '/letters': 'Search references, subject, party or remarks',
     '/documents': 'Search title, filename, category or description',

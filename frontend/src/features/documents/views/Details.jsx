@@ -3,10 +3,10 @@ import { Dialog, Failure, useAction } from '../../registers/components/Controls'
 import Related from '../../registers/components/Related';
 import useRecords from '../../../hooks/useRecords';
 import { downloadDocument } from '../api';
-import { linkedKind, recordName, links } from '../model/document';
+import { collection, linkedKind, recordName, links } from '../model/document';
 import Preview from './Preview';
 function LinkedRecord({ kind, id }) {
-  const { data, error } = useRecords(kind + 's/' + id + '/');
+  const { data, error } = useRecords(collection(kind) + '/' + id + '/');
   return (
     <>
       {links[kind]} ·{' '}

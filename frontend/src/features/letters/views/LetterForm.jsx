@@ -28,10 +28,13 @@ export default function LetterForm({ record, initialDirection, close, saved }) {
         try {
           await uploadScan(row.id, file);
         } catch (err) {
-          saved(row, 'Letter saved. Attachment upload failed. ' + err.message);
+          saved(row, { warning: 'Letter saved. Attachment upload failed. ' + err.message });
           return;
         }
-        saved({ ...row, attachment_count: row.attachment_count + 1 });
+        saved(
+          { ...row, attachment_count: row.attachment_count + 1 },
+          { uploaded: file.name + ' uploaded.' },
+        );
       } else saved(row);
     });
   }
@@ -106,17 +109,32 @@ export default function LetterForm({ record, initialDirection, close, saved }) {
             readOnly={fixed}
             wide
           />
-          <Field wide label="Remarks (optional)">
+          {direction === 'OUT' && (
+            <Field wide label="Letter text (optional)">
+              <textarea
+                name="body"
+                rows={10}
+                maxLength={50000}
+                defaultValue={record?.body}
+                readOnly={fixed}
+                placeholder="Dear Sir or Madam,"
+              />
+              <small className="emp-muted">
+                Printed in the PDF under the reference, date, recipient and subject.
+              </small>
+            </Field>
+          )}
+          <Field wide label={direction === 'OUT' ? 'Remarks (internal, not printed)' : 'Remarks (optional)'}>
             <textarea name="remarks" rows={3} defaultValue={record?.remarks} />
           </Field>
-          {!record && <ScanField />}
+          {!record && <ScanField disabled={busy} />}
           <div className="emp-wide emp-muted">
             {!record && 'Direction, date and office reference are permanent. '}
             {fixed
               ? 'Only remarks and any available status changes can be saved. '
               : direction === 'IN'
                 ? 'Closing fixes the sender, sender reference and subject. '
-                : 'Sent and cancelled letters lock the recipient and subject. '}
+                : 'Sent and cancelled letters lock the recipient, subject and letter text. '}
             {direction === 'OUT' && 'Updating the register does not send mail.'}
           </div>
           <Failure message={error} />

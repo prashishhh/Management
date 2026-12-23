@@ -1,12 +1,14 @@
 import { writeRecord } from '../registers/api.js';
 import { office } from '../../api/office.js';
-export const saveExpense = (id, data) =>
-  writeRecord(id ? 'expenses/' + id + '/' : 'expenses/', id ? 'PATCH' : 'POST', data);
-export const addCategory = (name) => writeRecord('expense-categories/', 'POST', { name });
-export function uploadReceipts(id, files) {
+import { expenses } from './model/books.js';
+export const saveExpense = (id, data, book = expenses) =>
+  writeRecord(book.path + '/' + (id ? id + '/' : ''), id ? 'PATCH' : 'POST', data);
+export const addCategory = (name, book = expenses) =>
+  writeRecord(book.categories + '/', 'POST', { name });
+export function uploadReceipts(id, files, book = expenses) {
   const form = new FormData();
   for (const file of files) form.append('files', file);
-  return writeRecord('expenses/' + id + '/receipts/', 'POST', form);
+  return writeRecord(book.path + '/' + id + '/' + book.filePath + '/', 'POST', form);
 }
 export async function categories(path, signal) {
   const names = [];

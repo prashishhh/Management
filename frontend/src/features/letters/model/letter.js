@@ -30,12 +30,13 @@ export function letterPayload(form, direction, record) {
   if (!record) fields.push('date', 'reference');
   if (!locked(record)) {
     fields.push('subject', 'party');
-    if (direction === 'IN') fields.push('sender_reference');
+    fields.push(direction === 'IN' ? 'sender_reference' : 'body');
   }
   const result = record ? {} : { direction };
   for (const field of fields) {
     if (!form.has(field)) continue;
-    const value = String(form.get(field)).trim();
+    // Browsers submit textarea line breaks as CRLF.
+    const value = String(form.get(field)).replaceAll('\r\n', '\n').trim();
     if (field === 'reference' && !value) continue;
     if (value !== record?.[field]) result[field] = value;
   }

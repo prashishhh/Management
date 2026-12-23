@@ -23,6 +23,7 @@ function form(file = new File(['value'], 'test.png')) {
 }
 test('private uploads and staff record links are mutually exclusive', () => {
   assert.deepEqual(allowedLinks(false), ['expense', 'letter']);
+  assert.ok(allowedLinks(true).includes('income'));
   assert.throws(() => uploadPayload(form(), null, false));
   assert.throws(() => uploadPayload(form(), { kind: 'employee', id: 1 }, false));
   assert.throws(() => uploadPayload(form(), { kind: 'letter' }, true));

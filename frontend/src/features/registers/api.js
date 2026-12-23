@@ -5,7 +5,7 @@ export function errorText(value) {
   if (value && typeof value === 'object')
     return Object.entries(value)
       .map(([field, message]) =>
-        ['detail', 'non_field_errors'].includes(field)
+        ['detail', 'non_field_errors', 'file', 'files'].includes(field)
           ? errorText(message)
           : field.replaceAll('_', ' ') + ' — ' + errorText(message),
       )
@@ -38,6 +38,29 @@ export async function writeRecord(path, method, body) {
     throw new Error(message);
   }
   return data;
+}
+
+/** Preview a chosen file without storing it. Resolves to a picture of its first page. */
+export async function checkFile(file, signal) {
+  const form = new FormData();
+  form.set('file', file);
+  const response = await fetch('/api/v1/documents/check/', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': await csrfToken() },
+    body: form,
+    signal,
+    cache: 'no-store',
+  });
+  if (response.status === 403) window.dispatchEvent(new Event('office-session-check'));
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw Error(
+      response.status === 400 && data
+        ? errorText(Array.isArray(data) ? data : Object.values(data))
+        : 'Could not check this file. Please try again.',
+    );
+  }
+  return response.blob();
 }
 
 export function changeArchive(collection, record) {

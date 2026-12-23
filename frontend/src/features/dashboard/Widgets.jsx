@@ -60,6 +60,47 @@ export function MiniBars({ series }) {
   );
 }
 
+/** Income beside expenses for each month, on one scale. */
+export function CashFlow({ income, spent }) {
+  const max = Math.max(...[...income, ...spent].map((row) => Number(row.amount)), 1);
+  return (
+    <>
+      <ul className="dash-key">
+        <li>
+          <i className="dash-in" /> Income
+        </li>
+        <li>
+          <i className="dash-out" /> Expenses
+        </li>
+      </ul>
+      <div className="dash-bars dash-pairs" role="group" aria-label="Income and expenses by month">
+        {income.map((row, i) => {
+          const label =
+            monthName(row.date, 'long') +
+            ': income ' +
+            formatMoney(row.amount) +
+            ', expenses ' +
+            formatMoney(spent[i].amount);
+          return (
+            <span key={row.date} role="img" aria-label={label} title={label}>
+              <b>
+                {[row, spent[i]].map((item, n) => (
+                  <i
+                    key={n}
+                    className={n ? 'dash-out' : 'dash-in'}
+                    style={{ height: Math.max(2, (Number(item.amount) / max) * 100) + '%' }}
+                  />
+                ))}
+              </b>
+              <small>{monthName(row.date)}</small>
+            </span>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 export function Trend({ badgeText, badgeTrend }) {
   if (!badgeText) return null;
   return (

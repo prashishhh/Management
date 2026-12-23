@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import LoadState from '../../components/ui/LoadState';
 import useRecords from '../../hooks/useRecords';
 import {
@@ -11,8 +12,9 @@ import {
   upcomingEvents,
 } from './data';
 import { formatMoney } from './Charts';
+import { subtract } from '../expenses/model/expense';
 import RecentExpenses from './RecentExpenses';
-import { Calendar, Donut, GroupList, MiniBars, Team, Todo, Trend, Upcoming } from './Widgets';
+import { Calendar, CashFlow, Donut, GroupList, MiniBars, Team, Todo, Trend, Upcoming } from './Widgets';
 import './dashboard.css';
 
 function Card({ title, note, action, className = '', children }) {
@@ -29,6 +31,38 @@ function Card({ title, note, action, className = '', children }) {
       )}
       {children}
     </article>
+  );
+}
+
+function Flow({ data: { income, current, series }, period }) {
+  const net = subtract(income.total_npr, current.total_npr);
+  return (
+    <Card
+      title="Income and expenses"
+      note={'Last ' + period + ' months · Payroll is not included'}
+      className="dash-flow"
+      action={
+        <Link className="emp-link" to="/income">
+          Open income
+        </Link>
+      }
+    >
+      <dl className="dash-totals">
+        <div>
+          <dt>Income</dt>
+          <dd>{formatMoney(income.total_npr)}</dd>
+        </div>
+        <div>
+          <dt>Expenses</dt>
+          <dd>{formatMoney(current.total_npr)}</dd>
+        </div>
+        <div>
+          <dt>Net</dt>
+          <dd className={net.startsWith('-') ? 'dash-minus' : 'dash-plus'}>{formatMoney(net)}</dd>
+        </div>
+      </dl>
+      <CashFlow income={income.series} spent={series} />
+    </Card>
   );
 }
 
@@ -91,7 +125,10 @@ function Spending({ data, overview, period }) {
 export default function Dashboard({ overview, search, setSearch, refreshOverview }) {
   const owner = overview.pending_leave !== undefined;
   const [period, setPeriod] = useState(6);
-  const state = useRecords(overview.date + '/' + period, loadPeriod);
+  const state = useRecords(
+    overview.date + '/' + period + (owner ? '/owner' : ''),
+    loadPeriod,
+  );
   const people = useRecords('people/' + (owner ? 'owner' : 'staff'), loadPeople);
   const names = Object.fromEntries((people.data?.employees || []).map((e) => [e.id, e.full_name]));
   const events = upcomingEvents(overview, people.data?.leave, names);
@@ -117,7 +154,7 @@ export default function Dashboard({ overview, search, setSearch, refreshOverview
             Refresh
           </button>
           <select
-            aria-label="Expense period"
+            aria-label="Period"
             value={period}
             onChange={(e) => setPeriod(Number(e.target.value))}
           >
@@ -133,7 +170,8 @@ export default function Dashboard({ overview, search, setSearch, refreshOverview
       <div className="dash-layout">
         <div className="dash-main">
           {state.data ? (
-            <section className="dash-grid" aria-label="Expense summary">
+            <section className="dash-grid" aria-label="Income and expense summary">
+              {state.data.income && <Flow data={state.data} period={period} />}
               <Spending data={state.data} overview={overview} period={period} />
               <Card title="Team" note="Active employees" className="dash-team-card">
                 {people.data ? (

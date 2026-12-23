@@ -87,7 +87,7 @@ def letter_pdf(letter):
     block(f"Date: {letter.date.isoformat()} ({bs} BS)", 6)
     block(f"To,\n{letter.party}", 6)
     # The Unicode font has no bold file, so thicken its outline instead.
-    with pdf.local_context(text_mode="FILL_STROKE", line_width=0.2):
+    with pdf.local_context(text_mode="FILL_STROKE", line_width=0.08):
         pdf.set_draw_color(23, 23, 23)
         block(f"Subject: {letter.subject}", 5)
     for line in letter.body.replace("\r\n", "\n").split("\n"):

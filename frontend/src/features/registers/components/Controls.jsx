@@ -14,6 +14,8 @@ export function Dialog({ title, close, children, busy, small = false }) {
       aria-label={title}
       className={'emp-dialog' + (small ? ' emp-small' : '')}
       onCancel={(e) => {
+        // Dismissing the Mac's file window also sends "cancel" from the file input.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         if (!busy) close();
       }}
@@ -139,6 +141,14 @@ export function Failure({ message }) {
   return message ? (
     <p className="emp-error" role="alert" ref={ref} tabIndex={-1}>
       {message}
+    </p>
+  ) : null;
+}
+
+export function Success({ message }) {
+  return message ? (
+    <p className="emp-success" role="status">
+      <span aria-hidden="true">✓</span> {message}
     </p>
   ) : null;
 }

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const { QA_PASSWORD } = process.env;
 assert.ok(QA_PASSWORD);
-const origin = 'http://127.0.0.1:5181';
+const origin = process.env.QA_ORIGIN;
 const fresh = 'Fresh-' + QA_PASSWORD.slice(0, 12) + '-9q';
 const browser = await chromium.launch();
 const errors = [];

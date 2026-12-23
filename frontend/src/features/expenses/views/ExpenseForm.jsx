@@ -8,9 +8,11 @@ import {
 } from '../../registers/components/Controls';
 import { Amount, ReceiptInput } from '../components/Fields';
 import { saveExpense, uploadReceipts } from '../api';
+import { expenses } from '../model/books';
 import { payload, validateFiles } from '../model/expense';
+import { countFiles } from '../../registers/files';
 
-export default function ExpenseForm({ record, close, saved }) {
+export default function ExpenseForm({ book, record, close, saved }) {
   const { busy, run, error } = useAction();
   function submit(e) {
     e.preventDefault();
@@ -18,33 +20,38 @@ export default function ExpenseForm({ record, close, saved }) {
     const files = Array.from(e.currentTarget.elements.files.files);
     run(async () => {
       validateFiles(files);
-      const fields = payload(form, record);
-      const expense = Object.keys(fields).length ? await saveExpense(record?.id, fields) : record;
+      const fields = payload(form, record, book);
+      const expense = Object.keys(fields).length ? await saveExpense(record?.id, fields, book) : record;
       if (files.length) {
         try {
-          await uploadReceipts(expense.id, files);
+          await uploadReceipts(expense.id, files, book);
         } catch (err) {
-          saved(expense, 'Expense saved. Receipt upload failed. ' + err.message);
+          saved(expense, {
+            warning: book.heading + ' saved, but the file upload failed. ' + err.message,
+          });
           return;
         }
       }
-      saved({ ...expense, receipt_count: expense.receipt_count + files.length });
+      saved(
+        { ...expense, [book.fileCount]: expense[book.fileCount] + files.length },
+        { uploaded: files.length ? countFiles(files.length, book.file) + ' uploaded.' : '' },
+      );
     });
   }
   return (
-    <Dialog title={record ? 'Edit expense' : 'Add expense'} close={close} busy={busy}>
+    <Dialog title={(record ? 'Edit ' : 'Add ') + book.one} close={close} busy={busy}>
       <form onSubmit={submit}>
         <div className="emp-body emp-grid">
           <Field
             wide
-            label="Title"
-            name="title"
+            label={book.title.label}
+            name={book.title.name}
             maxLength={180}
-            defaultValue={record?.title}
+            defaultValue={record?.[book.title.name]}
             required
             autoFocus
           />
-          <DateField name="date" label="Expense date" record={record} />
+          <DateField name="date" label={book === expenses ? 'Expense date' : 'Date received'} record={record} />
           <Amount name="amount" label="Amount (NPR)" value={record?.amount} required />
           <Field
             label="Category"
@@ -66,18 +73,18 @@ export default function ExpenseForm({ record, close, saved }) {
           />
           <Field
             wide
-            label="Vendor (optional)"
-            name="vendor"
-            defaultValue={record?.vendor}
+            label={book.detail.label + ' (optional)'}
+            name={book.detail.name}
+            defaultValue={record?.[book.detail.name]}
             maxLength={160}
           />
-          <Field wide label="Description (optional)">
-            <textarea name="description" rows={3} defaultValue={record?.description} />
+          <Field wide label={book.text.label + ' (optional)'}>
+            <textarea name={book.text.name} rows={3} defaultValue={record?.[book.text.name]} />
           </Field>
-          <ReceiptInput />
+          <ReceiptInput book={book} disabled={busy} />
           <Failure message={error} />
         </div>
-        <Actions busy={busy} close={close} submit={record ? 'Save changes' : 'Save expense'} />
+        <Actions busy={busy} close={close} submit={record ? 'Save changes' : 'Save ' + book.one} />
       </form>
     </Dialog>
   );

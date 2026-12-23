@@ -12,7 +12,11 @@ from core.register import RegisterViewSet
 from .access import visible_documents
 from .models import Document
 from .serializers import DocumentSerializer
-from .services import decode, verified_bytes
+from .services import MAX_BYTES, decode, verified_bytes
+
+
+class FileCheck(serializers.Serializer):
+    file = serializers.FileField()
 
 
 @extend_schema_view(
@@ -62,6 +66,25 @@ class DocumentViewSet(RegisterViewSet):
     def perform_create(self, serializer):
         self.uploaded = serializer.save()
         self.log(self.uploaded, "create", after=serializer.data)
+
+    @extend_schema(
+        request={"multipart/form-data": FileCheck},
+        responses={(200, "image/png"): bytes},
+    )
+    @action(
+        detail=False,
+        methods=["post"],
+        parser_classes=(MultiPartParser,),
+        pagination_class=None,
+    )
+    def check(self, request):
+        """Preview a chosen file's first page. Nothing is stored or logged."""
+        upload = FileCheck(data=request.data)
+        upload.is_valid(raise_exception=True)
+        file = upload.validated_data["file"]
+        if file.size > MAX_BYTES:
+            raise serializers.ValidationError({"file": "File exceeds 10 MiB."})
+        return HttpResponse(decode(file.name, file.read(), 1), content_type="image/png")
 
     @extend_schema(responses=bytes)
     @action(detail=True)

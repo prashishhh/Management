@@ -107,3 +107,10 @@
     justify-content: space-between;
   }
 }
+.letterhead-page {
+  max-height: 46vh;
+  border: 1px solid #eeeef0;
+}
+.letters .emp-details dd {
+  white-space: pre-wrap;
+}

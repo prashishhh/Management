@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Related from '../../registers/components/Related';
-import { Confirmation, Dialog, Failure } from '../../registers/components/Controls';
+import { Confirmation, Dialog, Failure, Success } from '../../registers/components/Controls';
 import { download, changeArchive } from '../../registers/api';
 import { uploadScan } from '../api';
 import ScanField from '../components/ScanField';
@@ -51,29 +51,25 @@ function Preview({ file, close }) {
   );
 }
 
-export default function Attachments({ record, owner, changed, action, warning }) {
+export default function Attachments({ record, owner, changed, action, warning, notice }) {
   const [archived, setArchived] = useState(false);
   const [target, setTarget] = useState();
   const [preview, setPreview] = useState();
   const { run, error, busy } = action;
-  function submit(e) {
-    e.preventDefault();
-    const file = new FormData(e.currentTarget).get('scan');
-    run(async () => {
-      await uploadScan(record.id, file);
-      changed(1);
-    });
-  }
   return (
     <>
       <Failure message={error || warning} />
+      <Success message={error ? '' : notice} />
       {!record.archived_at && !archived && (
-        <form onSubmit={submit} className="letter-upload">
-          <ScanField required />
-          <button className="emp-secondary" disabled={busy}>
-            {busy ? 'Working…' : 'Upload attachment'}
-          </button>
-        </form>
+        <div className="letter-upload">
+          <ScanField
+            disabled={busy}
+            upload={async ([file]) => {
+              await uploadScan(record.id, file);
+              changed(1, file.name + ' uploaded.');
+            }}
+          />
+        </div>
       )}
       {owner && (
         <button disabled={busy} className="emp-link" onClick={() => setArchived(!archived)}>
@@ -129,7 +125,7 @@ export default function Attachments({ record, owner, changed, action, warning })
           close={() => setTarget(null)}
           action={async () => {
             await changeArchive('documents', target);
-            changed(archived ? 1 : -1);
+            changed(archived ? 1 : -1, target.filename + (archived ? ' restored.' : ' archived.'));
           }}
         />
       )}

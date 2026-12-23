@@ -16,21 +16,25 @@ export function ranges(today, months) {
 }
 
 export async function loadPeriod(key, signal) {
-  const [today, months] = key.split('/');
+  const [today, months, role] = key.split('/');
   const range = ranges(today, Number(months));
   const summary = 'expenses/summary/?';
-  const [current, previous, missing, recent] = await Promise.all([
+  const [current, previous, missing, recent, income] = await Promise.all([
     office(summary + range.current, signal),
     office(summary + range.previous, signal),
     office(summary + range.current + '&has_receipt=false', signal),
     office('expenses/?' + range.current, signal),
+    role === 'owner' ? office('income/summary/?' + range.current, signal) : null,
   ]);
+  const monthly = (summary) =>
+    range.dates.map((date) => ({ date, amount: summary.monthly[date.slice(0, 7)] ?? '0' }));
   return {
+    income: income && { ...income, series: monthly(income) },
     current,
     previous,
     missing,
     recent: recent.results.slice(0, 5),
-    series: range.dates.map((date) => ({ date, amount: current.monthly[date.slice(0, 7)] ?? '0' })),
+    series: monthly(current),
   };
 }
 

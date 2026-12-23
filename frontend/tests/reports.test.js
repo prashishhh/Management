@@ -51,6 +51,15 @@ test('search locates the matching expense breakdown without changing payroll or 
       monthly: {},
       yearly: {},
     },
+    income: {
+      count: 2,
+      total_npr: '100.05',
+      categories: { Services: '100.05' },
+      payment_methods: { cheque: '100.05' },
+      monthly: {},
+      yearly: {},
+    },
+    net_npr: '-200.50',
     employees: { joined: 0, departed: 1 },
     payroll_npr: { payment: '400', advance: '50', deduction: '20' },
     letters: { count: 0, direction: {}, status: {} },
@@ -59,7 +68,9 @@ test('search locates the matching expense breakdown without changing payroll or 
   });
   assert.equal(listedSections(sections, ' CASH ')[0].preferredGroup, 'payment_methods');
   assert.equal(listedSections(sections, 'supplies')[0].total, '300.55');
-  assert.equal(listedSections(sections, 'payroll')[0].total, '400');
+  assert.equal(listedSections(sections, 'salary')[0].total, '400');
+  assert.equal(listedSections(sections, 'cheque')[0].title, 'Income');
+  assert.equal(sections.find((item) => item.title === 'Net').total, '-200.50');
   assert.equal(listedSections(sections, 'leave')[0].total, 4);
   assert.equal(listedSections(sections, 'unknown').length, 0);
 });

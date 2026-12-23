@@ -10,10 +10,10 @@ def image_bytes(kind="PNG"):
     return stream.getvalue()
 
 
-def pdf_bytes(pages=1):
+def pdf_bytes(pages=1, size=(72, 108)):
     stream = BytesIO()
     writer = PdfWriter()
     for _ in range(pages):
-        writer.add_blank_page(width=72, height=108)
+        writer.add_blank_page(width=size[0], height=size[1])
     writer.write(stream)
     return stream.getvalue()

@@ -6,7 +6,7 @@ audit behavior live in `backend/core`. Django serves a JSON API and protected fi
 
 ## First install
 
-For the macOS package, optional [wecanmanagement](http://wecanmanagement/) address, backups, restore drills and upgrades, follow the [installation and recovery guide](deployment/README.md). The root URL opens the setup and recovery console.
+For the macOS package, backups, restore drills and upgrades, follow the [installation and recovery guide](deployment/README.md). The root URL opens the setup and recovery console.
 
 ### Developer setup
 
@@ -70,6 +70,12 @@ restore requests operate on the specified record independently of list filters.
 | expenses/{id}/receipts/ | POST files as repeated multipart fields |
 | expenses/summary/ | Totals by month, year, category and payment method |
 | expenses/export/ | Owner-only PDF or Excel download |
+| income/ | Owner-only NPR income register with the same search, filters, summary/, export/ and archive as expenses |
+| income-categories/ | List or create income categories |
+| income/{id}/attachments/ | POST files as repeated multipart fields |
+| letters/{id}/pdf/ | Outgoing letter with text as a PDF, on the letterhead when one is set |
+| letters/letterhead/ | Owner-only GET, POST (one A4 portrait page) or DELETE |
+| documents/check/ | POST a file to validate it and preview its first page. Nothing is stored |
 | letters/ | IN and OUT registers, filter by direction and status |
 | documents/ | Multipart upload with title, category, file and optional employee, expense or letter ID |
 | documents/{id}/preview/?page=1 | Authenticated PNG preview of one page |
@@ -93,6 +99,14 @@ attachments for active expenses and letters only. Company and HR files are priva
 to owners. Use the batch endpoint below or link individual documents with their expense ID.
 Payroll entries and file contents are immutable. Archive and replace to correct.
 Payroll is recorded separately and does not automatically create expenses.
+
+Income is visible to owners only, in every endpoint: the register, dashboard,
+reports, documents, audit and exports. Net is income less expenses. It leaves out
+payroll, because salaries may also be recorded as expenses.
+
+The letterhead is a private document in the Letterhead category. The newest
+current one is used, so it is included in backups. It is never part of this
+repository. Letter text can be edited until the letter is sent.
 
 ## Dashboard and reports
 

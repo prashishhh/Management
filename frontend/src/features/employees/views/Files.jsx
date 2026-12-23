@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { saveEmployee, uploadDocument } from '../api';
-import { Actions, Dialog, Failure, Field, useAction } from '../../registers/components/Controls';
+import { Actions, Dialog, Failure, Field, Success, useAction } from '../../registers/components/Controls';
+import FileChooser from '../../registers/components/FileChooser';
 import Related from '../../registers/components/Related';
 
 function Upload({ person, close, done }) {
@@ -29,14 +30,7 @@ function Upload({ person, close, done }) {
     <Dialog title="Upload employee file" close={close} busy={busy}>
       <form onSubmit={submit}>
         <fieldset className="emp-body emp-grid" disabled={busy}>
-          <Field
-            wide
-            label="File · PDF, JPEG or PNG up to 10 MiB"
-            name="file"
-            type="file"
-            required
-            accept=".pdf,.jpg,.jpeg,.png"
-          />
+          <FileChooser label="File" name="file" required help="PDF, JPEG or PNG up to 10 MB." />
           <Field
             wide
             label="Title (optional)"
@@ -61,7 +55,7 @@ function Upload({ person, close, done }) {
           <Field wide label="Description (optional)" name="description" />
           <Failure message={error} />
         </fieldset>
-        <Actions close={close} busy={busy} submit="Upload" />
+        <Actions close={close} busy={busy} submit="OK, upload" />
       </form>
     </Dialog>
   );
@@ -91,7 +85,7 @@ export default function Files({ person, readOnly, changed }) {
         )}
       </div>
       <Failure message={error} />
-      {notice && <p role="status">{notice}</p>}
+      <Success message={notice} />
       <Related key={revision} path={'documents/?employee=' + person.id} empty="No employee files.">
         {(file) => (
           <>

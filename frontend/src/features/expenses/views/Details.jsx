@@ -1,34 +1,30 @@
 import { useState } from 'react';
-import { Confirmation, Dialog, Failure, useAction } from '../../registers/components/Controls';
+import { Confirmation, Dialog, Failure, Success, useAction } from '../../registers/components/Controls';
 import Related from '../../registers/components/Related';
 import { changeArchive } from '../../registers/api';
 import { ReceiptInput } from '../components/Fields';
-import { money, validateFiles } from '../model/expense';
+import { money } from '../model/expense';
+import { countFiles } from '../../registers/files';
 import { download, uploadReceipts } from '../api';
+import { expenses } from '../model/books';
 
-function Receipts({ record, owner, changed, action }) {
+function Receipts({ book, record, owner, changed, action }) {
   const [archived, setArchived] = useState(false);
   const [target, setTarget] = useState();
   const { run, busy } = action;
-  function submit(event) {
-    event.preventDefault();
-    const files = Array.from(event.currentTarget.elements.files.files);
-    run(async () => {
-      if (!files.length) throw Error('Choose at least one receipt.');
-      validateFiles(files);
-      await uploadReceipts(record.id, files);
-      changed(files.length);
-    });
-  }
   return (
     <>
       {!record.archived_at && !archived && (
-        <form className="exp-upload" onSubmit={submit}>
-          <ReceiptInput />
-          <button disabled={busy} className="emp-secondary">
-            Upload receipts
-          </button>
-        </form>
+        <div className="exp-upload">
+          <ReceiptInput
+            book={book}
+            disabled={busy}
+            upload={async (files) => {
+              await uploadReceipts(record.id, files, book);
+              changed(files.length, countFiles(files.length, book.file) + ' uploaded.');
+            }}
+          />
+        </div>
       )}
       {owner && (
         <button className="emp-link" onClick={() => setArchived(!archived)}>
@@ -37,7 +33,7 @@ function Receipts({ record, owner, changed, action }) {
       )}
       <Related
         key={String(archived)}
-        path={'documents/?expense=' + record.id + '&archived=' + archived}
+        path={'documents/?' + (book === expenses ? 'expense' : 'income') + '=' + record.id + '&archived=' + archived}
         empty="No files here."
       >
         {(file) => (
@@ -78,7 +74,7 @@ function Receipts({ record, owner, changed, action }) {
           close={() => setTarget(null)}
           action={async () => {
             await changeArchive('documents', target);
-            changed(archived ? 1 : -1);
+            changed(archived ? 1 : -1, target.filename + (archived ? ' restored.' : ' archived.'));
           }}
         />
       )}
@@ -86,6 +82,7 @@ function Receipts({ record, owner, changed, action }) {
   );
 }
 export default function Details({
+  book,
   record,
   owner,
   close,
@@ -93,6 +90,7 @@ export default function Details({
   archive,
   changed,
   warning,
+  notice,
   initialTab,
 }) {
   const [tab, setTab] = useState(initialTab || 'Details');
@@ -101,19 +99,19 @@ export default function Details({
     Date: record.date + ' AD · ' + record.date_bs + ' BS',
     Category: record.category,
     'Payment method': record.payment_method,
-    Vendor: record.vendor,
-    Description: record.description,
+    [book.detail.label]: record[book.detail.name],
+    [book.text.label]: record[book.text.name],
     'Last updated': new Date(record.updated_at).toLocaleString(),
   };
   return (
-    <Dialog title={record.expense_code} busy={action.busy} close={close}>
+    <Dialog title={record[book.code]} busy={action.busy} close={close}>
       <div className="emp-body">
         <div className="emp-toolbar">
-          <h3>{record.title}</h3>
+          <h3>{record[book.title.name]}</h3>
           <h3>{money(record.amount)}</h3>
         </div>
         <div className="emp-tabs">
-          {['Details', 'Receipts', ...(owner ? ['History'] : [])].map((name) => (
+          {['Details', book.files, ...(owner ? ['History'] : [])].map((name) => (
             <button
               key={name}
               disabled={action.busy}
@@ -121,11 +119,12 @@ export default function Details({
               onClick={() => setTab(name)}
             >
               {name}
-              {name === 'Receipts' ? ' (' + record.receipt_count + ')' : ''}
+              {name === book.files ? ' (' + record[book.fileCount] + ')' : ''}
             </button>
           ))}
         </div>
         <Failure message={action.error || warning} />
+        <Success message={action.error ? '' : notice} />
         {tab === 'Details' && (
           <dl className="emp-details">
             {Object.entries(details).map(([label, value]) => (
@@ -136,10 +135,10 @@ export default function Details({
             ))}
           </dl>
         )}
-        {tab === 'Receipts' && <Receipts {...{ record, owner, action, changed }} />}
+        {tab === book.files && <Receipts {...{ book, record, owner, action, changed }} />}
         {tab === 'History' && owner && (
           <Related
-            path={'audit/?resource=expenses.expense&record_id=' + record.id}
+            path={'audit/?resource=' + book.resource + '&record_id=' + record.id}
             empty="No changes recorded."
           >
             {(row) => (
@@ -161,12 +160,12 @@ export default function Details({
             disabled={action.busy}
             onClick={archive}
           >
-            {record.archived_at ? 'Restore expense' : 'Archive expense'}
+            {(record.archived_at ? 'Restore ' : 'Archive ') + book.one}
           </button>
         )}
         {!record.archived_at && (
           <button disabled={action.busy} className="emp-primary" onClick={edit}>
-            Edit expense
+            Edit {book.one}
           </button>
         )}
       </footer>

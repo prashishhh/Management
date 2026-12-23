@@ -6,6 +6,7 @@ import LetterForm from './views/LetterForm';
 import Register from './views/Register';
 import Details from './views/Details';
 import Filters from './views/Filters';
+import Letterhead from './views/Letterhead';
 import './letters.css';
 
 export default function Letters({ owner, search, setSearch, refreshOverview }) {
@@ -22,8 +23,8 @@ export default function Letters({ owner, search, setSearch, refreshOverview }) {
   }, [search]);
   const { mode, record } = dialog;
   const close = () => setDialog({});
-  const view = (record, initialTab, warning) =>
-    setDialog({ mode: 'details', record, initialTab, warning });
+  const view = (record, initialTab, messages) =>
+    setDialog({ mode: 'details', record, initialTab, ...messages });
   function clear() {
     setFilters({});
     setDirection('');
@@ -35,13 +36,13 @@ export default function Letters({ owner, search, setSearch, refreshOverview }) {
     refreshOverview();
     close();
   }
-  function saved(row, warning) {
+  function saved(row, { warning, uploaded = '' } = {}) {
     if (!record) {
       clear();
       setArchived(false);
     }
-    refresh(row.reference + ' saved.');
-    if (warning) view(row, 'Attachments', warning);
+    refresh([row.reference + ' saved.', uploaded].filter(Boolean).join(' '));
+    if (warning) view(row, 'Attachments', { warning });
   }
   function switchDirection(next) {
     setDirection(next);
@@ -53,9 +54,16 @@ export default function Letters({ owner, search, setSearch, refreshOverview }) {
     <div className="admin-dashboard emp letters">
       <div className="admin-dashboard-heading">
         <h1>Letters</h1>
-        <button className="emp-primary" onClick={() => setDialog({ mode: 'form' })}>
-          <span aria-hidden="true">+</span>Register letter
-        </button>
+        <div className="emp-links">
+          {owner && (
+            <button className="emp-link" onClick={() => setDialog({ mode: 'letterhead' })}>
+              Letterhead
+            </button>
+          )}
+          <button className="emp-primary" onClick={() => setDialog({ mode: 'form' })}>
+            <span aria-hidden="true">+</span>Register letter
+          </button>
+        </div>
       </div>
       {notice && (
         <div className="emp-notice" role="status">
@@ -120,6 +128,7 @@ export default function Letters({ owner, search, setSearch, refreshOverview }) {
           </div>
         )}
       </section>
+      {mode === 'letterhead' && owner && <Letterhead close={close} />}
       {mode === 'filters' && (
         <Filters
           {...{ direction, filters, close }}
@@ -145,9 +154,11 @@ export default function Letters({ owner, search, setSearch, refreshOverview }) {
           close={close}
           edit={() => setDialog({ mode: 'form', record })}
           archive={() => setDialog({ mode: 'archive', record })}
-          changed={(delta) => {
-            refresh('Attachments updated.');
-            view({ ...record, attachment_count: record.attachment_count + delta }, 'Attachments');
+          changed={(delta, notice) => {
+            refresh(notice);
+            view({ ...record, attachment_count: record.attachment_count + delta }, 'Attachments', {
+              notice,
+            });
           }}
         />
       )}

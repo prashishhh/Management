@@ -19,7 +19,7 @@ export default function DateRange({ period, close, apply }) {
             </select>
           </Field>
           <p className="emp-help emp-wide">
-            The report calendar sets the month and year boundaries for expenses. Choose both dates
+            The report calendar sets the month and year boundaries for income and expenses. Choose both dates
             for a custom period, or leave both blank for month to date.
           </p>
           {['from', 'to'].map((key) => {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Dialog, Field, Actions, Failure, useAction } from '../../registers/components/Controls';
 import { metadata, uploadPayload, linkLabel } from '../model/document';
 import { updateDocument, uploadDocument } from '../api';
+import FileChooser from '../../registers/components/FileChooser';
 import LinkPicker from '../components/LinkPicker';
 export default function DocumentForm({ record, owner, saved, close }) {
   const [link, setLink] = useState({ kind: owner ? '' : 'expense' });
@@ -26,23 +27,15 @@ export default function DocumentForm({ record, owner, saved, close }) {
               <p className="emp-help">To replace the file, archive it and upload a new document.</p>
             </div>
           ) : (
-            <Field wide label="File">
-              <input
-                type="file"
-                name="file"
-                required
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (file && !title.trim())
-                    setTitle(file.name.replace(/\.[^.]+$/, '').slice(0, 180));
-                }}
-              />
-              <small className="emp-muted">
-                PDF, JPEG or PNG up to 10 MiB. Images must be single-frame and at most 25
-                megapixels.
-              </small>
-            </Field>
+            <FileChooser
+              label="File"
+              name="file"
+              required
+              help="PDF, JPEG or PNG up to 10 MB. Images must be at most 25 megapixels."
+              onAccept={([file]) => {
+                if (!title.trim()) setTitle(file.name.replace(/\.[^.]+$/, '').slice(0, 180));
+              }}
+            />
           )}
           <Field
             label="Title"
@@ -66,7 +59,7 @@ export default function DocumentForm({ record, owner, saved, close }) {
           {!record && <LinkPicker owner={owner} value={link} onChange={setLink} />}
           <Failure message={error} />
         </fieldset>
-        <Actions close={close} busy={busy} submit={record ? 'Save changes' : 'Upload'} />
+        <Actions close={close} busy={busy} submit={record ? 'Save changes' : 'OK, upload'} />
       </form>
     </Dialog>
   );

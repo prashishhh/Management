@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)('playwright-core');
 const { QA_PASSWORD, QA_SHOTS, QA_PYTHON } = process.env;
 assert.ok(QA_PASSWORD && QA_PYTHON);
 const backend = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'backend');
-const origin = 'http://127.0.0.1:5181';
+const origin = process.env.QA_ORIGIN;
 const browser = await chromium.launch();
 const page = await browser.newPage();
 page.setDefaultTimeout(15000);

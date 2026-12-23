@@ -1,4 +1,4 @@
-const origin = 'http://127.0.0.1:5181';
+const origin = process.env.QA_ORIGIN;
 const nativeFetch = globalThis.fetch;
 const cookies = new Map();
 globalThis.window = new EventTarget();

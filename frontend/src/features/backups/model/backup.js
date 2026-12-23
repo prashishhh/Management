@@ -49,6 +49,8 @@ const tables={
  payroll_payrollentry:'Payroll entries',
  expenses_expense:'Expenses',
  expenses_expensecategory:'Expense categories',
+ income_income:'Income',
+ income_incomecategory:'Income categories',
  letters_letter:'Letters',
  letters_referencesequence:'Letter sequences',
  documents_document:'Documents',

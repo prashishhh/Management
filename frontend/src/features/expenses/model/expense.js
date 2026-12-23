@@ -1,29 +1,31 @@
-export const filters = [
+import { fileProblem, MAX_FILES } from '../../registers/files.js';
+import { expenses } from './books.js';
+const filterNames = (book) => [
   'category',
-  'vendor',
+  book.match.name,
   'payment_method',
   'from',
   'to',
   'min_amount',
   'max_amount',
-  'has_receipt',
+  book.fileFilter,
 ];
-export function query(search, values) {
+export function query(search, values, book = expenses) {
   const params = new URLSearchParams();
   if (search.trim()) params.set('search', search.trim());
-  for (const field of filters) if (values[field]?.trim()) params.set(field, values[field].trim());
+  for (const field of filterNames(book)) if (values[field]?.trim()) params.set(field, values[field].trim());
   return params.toString();
 }
-export function payload(form, record) {
+export function payload(form, record, book = expenses) {
   const result = {};
   for (const field of [
     'date',
-    'title',
+    book.title.name,
     'amount',
     'category',
-    'vendor',
+    book.detail.name,
     'payment_method',
-    'description',
+    book.text.name,
   ]) {
     const value = String(form.get(field) ?? '').trim();
     if (value !== record?.[field]) result[field] = value;
@@ -31,15 +33,24 @@ export function payload(form, record) {
   return result;
 }
 export function money(value) {
-  const [whole, decimal = '00'] = String(value).split('.');
-  return 'NPR ' + BigInt(whole).toLocaleString('en-IN') + '.' + decimal.padEnd(2, '0');
+  const [, sign, whole, decimal = '00'] = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(value));
+  return (sign && '−') + 'NPR ' + BigInt(whole).toLocaleString('en-IN') + '.' + decimal.padEnd(2, '0');
+}
+/** Exact difference of two amounts with up to two decimals. */
+export function subtract(a, b) {
+  const cents = (value) => {
+    const [whole, decimal = ''] = String(value).split('.');
+    return BigInt(whole + decimal.padEnd(2, '0'));
+  };
+  const total = cents(a) - cents(b);
+  const digits = String(total < 0n ? -total : total).padStart(3, '0');
+  return (total < 0n ? '-' : '') + digits.slice(0, -2) + '.' + digits.slice(-2);
 }
 export function validateFiles(files) {
-  if (files.length > 10) throw Error('Choose up to 10 receipts at once.');
+  if (files.length > MAX_FILES) throw Error('Choose up to ' + MAX_FILES + ' files at once.');
   for (const file of files) {
-    if (!file.size || file.size > 10 * 1024 * 1024)
-      throw Error('Each receipt must be nonempty and at most 10 MiB.');
-    if (!/\.(pdf|png|jpe?g)$/i.test(file.name)) throw Error('Choose PDF, PNG or JPEG receipts.');
+    const problem = fileProblem(file);
+    if (problem) throw Error(file.name + ' · ' + problem);
   }
 }
 export function dateDefaults(value) {

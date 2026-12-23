@@ -1,13 +1,18 @@
-export const links = { employee: 'Employee', expense: 'Expense', letter: 'Letter' };
+export const links = { employee: 'Employee', expense: 'Expense', letter: 'Letter', income: 'Income' };
 export function allowedLinks(owner) {
-  return Object.keys(links).filter((kind) => owner || kind !== 'employee');
+  return Object.keys(links).filter(
+    (kind) => owner || !['employee', 'income'].includes(kind),
+  );
 }
+/** API collection for a linked kind. Income has no plural. */
+export const collection = (kind) => (kind === 'income' ? 'income' : kind + 's');
 export function linkedKind(row) {
   return Object.keys(links).find((kind) => row[kind]);
 }
 export function recordName(kind, row) {
   if (kind === 'employee') return row.employee_code + ' · ' + row.full_name;
   if (kind === 'expense') return row.expense_code + ' · ' + row.title;
+  if (kind === 'income') return row.income_code + ' · ' + row.source;
   return row.reference + ' · ' + row.subject;
 }
 export function linkLabel(row) {

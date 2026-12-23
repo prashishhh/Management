@@ -9,18 +9,18 @@ import {
 import { Amount } from '../components/Fields';
 import { dateDefaults, query } from '../model/expense';
 import { readExpenses, addCategory } from '../api';
-export function Filters({ values, apply, close }) {
+export function Filters({ book, values, apply, close }) {
   const { busy, run, error } = useAction();
   function submit(e) {
     e.preventDefault();
     const next = Object.fromEntries(new FormData(e.currentTarget));
     run(async () => {
-      await readExpenses('expenses/?' + query('', next));
+      await readExpenses(book.path + '/?' + query('', next, book));
       apply(next);
     });
   }
   return (
-    <Dialog title="Filter expenses" close={close} busy={busy}>
+    <Dialog title={'Filter ' + book.many} close={close} busy={busy}>
       <form onSubmit={submit}>
         <div className="emp-body emp-grid">
           {['from', 'to'].map((name) => {
@@ -52,12 +52,17 @@ export function Filters({ values, apply, close }) {
             maxLength={60}
             defaultValue={values.payment_method}
           />
-          <Field label="Vendor" name="vendor" maxLength={160} defaultValue={values.vendor} />
-          <Field label="Receipts">
-            <select name="has_receipt" defaultValue={values.has_receipt}>
+          <Field
+            label={book.match.label}
+            name={book.match.name}
+            maxLength={book.match.max}
+            defaultValue={values[book.match.name]}
+          />
+          <Field label={book.files}>
+            <select name={book.fileFilter} defaultValue={values[book.fileFilter]}>
               <option value="">Any</option>
-              <option value="true">With receipts</option>
-              <option value="false">Missing receipts</option>
+              <option value="true">With {book.file}s</option>
+              <option value="false">Missing {book.file}s</option>
             </select>
           </Field>
           <Failure message={error} />
@@ -67,7 +72,7 @@ export function Filters({ values, apply, close }) {
     </Dialog>
   );
 }
-export function NewCategory({ close, saved }) {
+export function NewCategory({ book, close, saved }) {
   const { busy, run, error } = useAction();
   return (
     <Dialog title="Add category" small close={close} busy={busy}>
@@ -75,7 +80,7 @@ export function NewCategory({ close, saved }) {
         onSubmit={(e) => {
           e.preventDefault();
           const name = new FormData(e.currentTarget).get('name');
-          run(async () => saved(await addCategory(name)));
+          run(async () => saved(await addCategory(name, book)));
         }}
       >
         <div className="emp-body">

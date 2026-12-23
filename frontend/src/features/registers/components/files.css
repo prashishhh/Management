@@ -1,0 +1,78 @@
+.file-chooser {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.file-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #f5f6fa;
+}
+.file-list li > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.file-list strong,
+.file-list small {
+  display: block;
+}
+.file-list strong {
+  font-size: 14px;
+}
+.file-list small {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--color-secondary);
+}
+.file-list .file-bad small {
+  color: #a01c13;
+}
+.file-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 88px;
+  border-radius: 8px;
+  background: white;
+  color: var(--color-secondary);
+  overflow: hidden;
+}
+.file-list li:only-child .file-thumb {
+  width: 132px;
+  height: 172px;
+}
+.file-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+}
+.file-ready,
+.emp-success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #e8f5ee;
+  color: #1f6b43;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.file-ready {
+  justify-content: space-between;
+}
+.emp-success {
+  margin: 0 0 14px;
+}

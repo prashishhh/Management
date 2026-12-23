@@ -4,6 +4,7 @@ import { Confirmation } from '../registers/components/Controls';
 import { changeArchive } from '../registers/api';
 import { categories } from './api';
 import { query } from './model/expense';
+import { expenses, income } from './model/books';
 import { Suggestions } from './components/Fields';
 import { Filters, NewCategory } from './views/Filters';
 import ExpenseForm from './views/ExpenseForm';
@@ -11,7 +12,7 @@ import Details from './views/Details';
 import Register from './views/Register';
 import './expenses.css';
 
-export default function Expenses({ owner, search, setSearch, refreshOverview }) {
+export default function Expenses({ book = expenses, owner, search, setSearch, refreshOverview }) {
   const [filters, setFilters] = useState({});
   const [archived, setArchived] = useState(false);
   const [dialog, setDialog] = useState({});
@@ -22,12 +23,12 @@ export default function Expenses({ owner, search, setSearch, refreshOverview }) 
     const timer = setTimeout(() => setTerm(search), 230);
     return () => clearTimeout(timer);
   }, [search]);
-  const choices = useRecords('expense-categories/', categories);
-  const params = query(term, filters);
+  const choices = useRecords(book.categories + '/', categories);
+  const params = query(term, filters, book);
   const { record, mode } = dialog;
   const close = () => setDialog({});
-  const view = (record, initialTab, warning) =>
-    setDialog({ mode: 'view', record, initialTab, warning });
+  const view = (record, initialTab, messages) =>
+    setDialog({ mode: 'view', record, initialTab, ...messages });
   const clear = () => {
     setFilters({});
     setSearch('');
@@ -38,23 +39,23 @@ export default function Expenses({ owner, search, setSearch, refreshOverview }) 
     setNotice(message);
     close();
   }
-  function saved(row, warning) {
+  function saved(row, { warning, uploaded = '' } = {}) {
     choices.retry();
     if (!record) {
       clear();
       setArchived(false);
     }
-    refresh(row.expense_code + ' saved.');
-    if (warning) view(row, 'Receipts', warning);
+    refresh([row[book.code] + ' saved.', uploaded].filter(Boolean).join(' '));
+    if (warning) view(row, book.files, { warning });
   }
-  const applied = Array.from(new URLSearchParams(query('', filters)));
+  const applied = Array.from(new URLSearchParams(query('', filters, book)));
   return (
     <div className="admin-dashboard emp exp">
-      <Suggestions names={choices.data || []} />
+      <Suggestions names={[...new Set([...(choices.data || []), ...book.suggestions])]} />
       <div className="admin-dashboard-heading">
-        <h1>Expenses</h1>
+        <h1>{book.heading}</h1>
         <button className="emp-primary" onClick={() => setDialog({ mode: 'form' })}>
-          <span aria-hidden="true">+</span>Add expense
+          <span aria-hidden="true">+</span>Add {book.one}
         </button>
       </div>
       {notice && (
@@ -65,7 +66,7 @@ export default function Expenses({ owner, search, setSearch, refreshOverview }) 
           </button>
         </div>
       )}
-      <section className="admin-panel emp-directory" aria-label="Expense register">
+      <section className="admin-panel emp-directory" aria-label={book === expenses ? 'Expense register' : 'Income register'}>
         <div className="emp-toolbar">
           {owner ? (
             <div className="emp-segments">
@@ -110,10 +111,10 @@ export default function Expenses({ owner, search, setSearch, refreshOverview }) 
                 className="emp-secondary"
                 onClick={() => setFilters({ ...filters, [field]: '' })}
               >
-                {field === 'has_receipt'
+                {field === book.fileFilter
                   ? value === 'true'
-                    ? 'With receipts'
-                    : 'Missing receipts'
+                    ? 'With ' + book.file + 's'
+                    : 'Missing ' + book.file + 's'
                   : field.replaceAll('_', ' ') + ' · ' + value}{' '}
                 ×
               </button>
@@ -126,16 +127,17 @@ export default function Expenses({ owner, search, setSearch, refreshOverview }) 
         {term === search ? (
           <Register
             key={JSON.stringify([params, archived, revision])}
-            {...{ params, archived, owner, view, clear }}
+            {...{ book, params, archived, owner, view, clear }}
           />
         ) : (
           <p role="status" className="emp-wait">
-            Finding expenses…
+            Finding {book.many}…
           </p>
         )}
       </section>
       {mode === 'filters' && (
         <Filters
+          book={book}
           values={filters}
           close={close}
           apply={(values) => {
@@ -146,6 +148,7 @@ export default function Expenses({ owner, search, setSearch, refreshOverview }) 
       )}
       {mode === 'category' && owner && (
         <NewCategory
+          book={book}
           close={close}
           saved={(row) => {
             choices.retry();
@@ -156,6 +159,7 @@ export default function Expenses({ owner, search, setSearch, refreshOverview }) 
       )}
       {mode === 'form' && (
         <ExpenseForm
+          book={book}
           record={record}
           saved={saved}
           close={() => (record ? view(record) : close())}
@@ -164,35 +168,41 @@ export default function Expenses({ owner, search, setSearch, refreshOverview }) 
       {mode === 'view' && (
         <Details
           key={revision}
-          {...{ record, owner, close }}
+          {...{ book, record, owner, close }}
           initialTab={dialog.initialTab}
           warning={dialog.warning}
+          notice={dialog.notice}
           edit={() => setDialog({ mode: 'form', record })}
           archive={() => setDialog({ mode: 'archive', record })}
-          changed={(delta) => {
-            refresh('Receipts updated.');
-            view({ ...record, receipt_count: record.receipt_count + delta }, 'Receipts');
+          changed={(delta, notice) => {
+            refresh(notice);
+            const row = { ...record, [book.fileCount]: record[book.fileCount] + delta };
+            view(row, book.files, { notice });
           }}
         />
       )}
       {mode === 'archive' && owner && (
         <Confirmation
-          title={archived ? 'Restore expense?' : 'Archive expense?'}
+          title={(archived ? 'Restore ' : 'Archive ') + book.one + '?'}
           submit={archived ? 'Restore' : 'Archive'}
           danger={!archived}
           description={
-            record.title +
+            record[book.title.name] +
             (archived
               ? ' will be included in totals again.'
-              : ' will be excluded from totals. Its receipts will stay linked.')
+              : ' will be excluded from totals. Its files will stay linked.')
           }
           close={() => view(record)}
           action={async () => {
-            await changeArchive('expenses', record);
-            refresh(record.expense_code + (archived ? ' restored.' : ' archived.'));
+            await changeArchive(book.path, record);
+            refresh(record[book.code] + (archived ? ' restored.' : ' archived.'));
           }}
         />
       )}
     </div>
   );
+}
+
+export function Income(props) {
+  return props.owner ? <Expenses {...props} book={income} /> : null;
 }

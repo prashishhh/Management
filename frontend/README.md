@@ -16,7 +16,17 @@ Open `/expenses` for the searchable register. Both roles can add and edit expens
 
 The isolated `python tests/employee-preview.py --test` command above exercises the employee, expense and letter registers. For the optional desktop and mobile browser suite, install Playwright Core and its Chromium browser in a test environment, then run `python tests/employee-preview.py --browser`. The suite was tested with playwright-core 1.54.2 and Chromium build 1181.
 
+## Income
+
+Open `/income` as an owner. It uses the expense views with the settings in `src/features/expenses/model/books.js`.
+
+## Choosing files
+
+Every upload uses `src/features/registers/components/FileChooser.jsx`. It shows the name, size and first page of each file, then waits for OK or Cancel. Nothing is stored before OK. In a form that is not saved yet, OK keeps the files ready and saving the form uploads them.
+
 ## Letters
+
+Owners set the letterhead with **Letterhead** on the letters page. Outgoing letters with letter text have a **Download PDF** button.
 
 Open `/letters` to register incoming and outgoing correspondence. Leave the office reference empty for automatic numbering. The reference, direction and date become permanent on registration. Setting a status only updates the register and never sends mail.
 

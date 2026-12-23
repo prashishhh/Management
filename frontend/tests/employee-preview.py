@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -31,7 +32,7 @@ def wait_for_health(port, *servers):
 root = Path(__file__).resolve().parents[2]
 
 
-def run_suite(tmp, suite):
+def run_suite(tmp, suite, api=8011, web=5181):
     env = {
         k: v for k, v in os.environ.items() if not k.startswith(("OFFICE_", "DJANGO_"))
     }
@@ -39,10 +40,14 @@ def run_suite(tmp, suite):
     # The report fixture creates all records through the API, providing a complete history.
     env["QA_DIRECTORY_SIZE"] = "0" if suite == "reports-roundtrip" else "28"
     env["QA_EXPORTS"] = tmp
+    env["QA_API"] = f"http://127.0.0.1:{api}"
+    env["QA_ORIGIN"] = f"http://127.0.0.1:{web}"
+    env["QA_WEB_PORT"] = str(web)
     env["QA_PASSWORD"] = secrets.token_urlsafe(20)
     env["QA_PYTHON"] = sys.executable
     env["QA_JPG"] = str(Path(tmp) / "scan.jpeg")
     env["QA_PDF"] = str(Path(tmp) / "contract.pdf")
+    env.setdefault("QA_LETTERHEAD", str(Path(tmp) / "a4.pdf"))
     env["QA_IMAGE"] = str(Path(tmp) / "portrait.png")
 
     def run(*args):
@@ -71,6 +76,7 @@ User.objects.create_superuser('qaowner',password=os.environ['QA_PASSWORD'])
 User.objects.create_user('qastaff',password=os.environ['QA_PASSWORD'])
 (settings.DATA.parent/'portrait.png').write_bytes(image_bytes())
 (settings.DATA.parent/'contract.pdf').write_bytes(pdf_bytes(2))
+(settings.DATA.parent/'a4.pdf').write_bytes(pdf_bytes(1, (595.28, 841.89)))
 (settings.DATA.parent/'scan.jpeg').write_bytes(image_bytes('JPEG'))
 for i in range(int(os.environ['QA_DIRECTORY_SIZE'])):
     dept,role=[('Operations','Manager'),('Finance','Accountant'),('Design','Designer')][i%3]
@@ -79,13 +85,24 @@ for i in range(int(os.environ['QA_DIRECTORY_SIZE'])):
 """,
         )
     django = subprocess.Popen(
-        [sys.executable, "manage.py", "runserver", "127.0.0.1:8011", "--noreload"],
+        # The same server and settings as the installed app. Django's own test
+        # server resets connections when a page opens many at once.
+        [
+            sys.executable,
+            "-m",
+            "gunicorn",
+            "config.wsgi",
+            f"--bind=127.0.0.1:{api}",
+            "--workers=1",
+            "--timeout=300",
+            "--log-level=error",
+        ],
         env=env,
         cwd=root / "backend",
         stderr=subprocess.DEVNULL,
     )
     try:
-        wait_for_health(8011, django)
+        wait_for_health(api, django)
         vite = subprocess.Popen(
             [
                 "node",
@@ -93,7 +110,7 @@ for i in range(int(os.environ['QA_DIRECTORY_SIZE'])):
                 "-e",
                 """
 import { createServer } from 'vite';
-const server=await createServer({server:{host:'127.0.0.1',port:5181,strictPort:true,proxy:{'/api':{target:'http://127.0.0.1:8011',changeOrigin:false}}}});
+const server=await createServer({server:{host:'127.0.0.1',port:Number(process.env.QA_WEB_PORT),strictPort:true,proxy:{'/api':{target:process.env.QA_API,changeOrigin:false}}}});
 await server.listen();
 server.printUrls();
 """,
@@ -102,7 +119,7 @@ server.printUrls();
             env=env,
         )
         try:
-            wait_for_health(5181, django, vite)
+            wait_for_health(web, django, vite)
             if suite:
                 subprocess.run(
                     ["node", f"tests/{suite}.mjs"],
@@ -145,6 +162,7 @@ def main():
     elif "--browser" in sys.argv:
         suites = [
             "expense-browser",
+            "income-browser",
             "letter-browser",
             "document-browser",
             "staffing-browser",
@@ -163,6 +181,8 @@ def main():
             for name in suites
             if name.startswith(("payroll-", "leave-", "staffing-"))
         ]
+    elif "--income" in sys.argv:
+        suites = [name for name in suites if name.startswith("income-")]
     elif "--password" in sys.argv:
         suites = [name for name in suites if name.startswith("password-")]
     elif "--backups" in sys.argv:
@@ -173,10 +193,16 @@ def main():
             for name in suites
             if name.startswith(("reports-", "audit-", "analytics-"))
         ]
+
     # Each suite has its own database, media folder and login throttle state.
-    for suite in suites:
+    def run(index, suite):
         with tempfile.TemporaryDirectory() as tmp:
-            run_suite(tmp, suite)
+            run_suite(tmp, suite, 8011 + index, 5181 + index)
+
+    # Separate ports let a few suites share the time.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for job in [pool.submit(run, *item) for item in enumerate(suites)]:
+            job.result()
 
 
 if __name__ == "__main__":

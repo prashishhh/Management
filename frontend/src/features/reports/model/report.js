@@ -26,25 +26,38 @@ export function reportSections(report) {
     leave_requests: leave,
     payroll_npr: payroll,
     expenses,
+    income,
+    net_npr: net,
   } = report;
+  const register = (title, icon, data) => ({
+    title,
+    icon,
+    selectable: true,
+    total: data.total_npr,
+    money: true,
+    note:
+      data.count +
+      ' ' +
+      (data.count === 1 ? 'entry' : 'entries') +
+      ' · ' +
+      report.calendar +
+      ' calendar',
+    groups: Object.keys(groupLabels).map((key) => ({
+      key,
+      label: groupLabels[key],
+      data: data[key],
+    })),
+  });
   return [
+    register('Income', 'income', income),
+    register('Expenses', 'orders', expenses),
     {
-      title: 'Expenses',
-      icon: 'orders',
-      total: expenses.total_npr,
+      title: 'Net',
+      icon: 'analytics',
+      total: net,
       money: true,
-      note:
-        expenses.count +
-        ' ' +
-        (expenses.count === 1 ? 'entry' : 'entries') +
-        ' · ' +
-        report.calendar +
-        ' calendar',
-      groups: Object.keys(groupLabels).map((key) => ({
-        key,
-        label: groupLabels[key],
-        data: expenses[key],
-      })),
+      note: 'Income less expenses. Payroll is not included.',
+      groups: [{ data: { Income: income.total_npr, Expenses: expenses.total_npr } }],
     },
     {
       title: 'Payroll',

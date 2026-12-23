@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)('playwright-core');
 const { QA_PASSWORD, QA_EXPORTS, QA_SHOTS } = process.env;
 assert.ok(QA_PASSWORD && QA_EXPORTS);
 const event = await seed();
-const origin = 'http://127.0.0.1:5181';
+const origin = process.env.QA_ORIGIN;
 const browser = await chromium.launch();
 const page = await browser.newPage();
 page.setDefaultTimeout(5000);
@@ -62,7 +62,7 @@ async function reports() {
   await show('2024-04-13 – 2024-06-12 AD · Inclusive');
   await show('NPR 1,548.56');
   await show('NPR 7,200.00');
-  for (const name of ['Expenses', 'Payroll', 'Employees', 'Leave', 'Letters', 'Documents'])
+  for (const name of ['Income', 'Expenses', 'Net', 'Payroll', 'Employees', 'Leave', 'Letters', 'Documents'])
     await page.getByRole('heading', { name, exact: true }).waitFor();
   await capture('reports', 1360);
   const group = page.getByLabel('Group expenses by');

@@ -23,7 +23,7 @@ const fit = async () =>
     ),
   );
 async function login(user) {
-  await page.goto('http://127.0.0.1:5181/expenses');
+  await page.goto(process.env.QA_ORIGIN + '/expenses');
   await page.fill('#username', user);
   await page.fill('#password', QA_PASSWORD);
   await click('Sign in');
@@ -44,8 +44,20 @@ try {
   await field('category').fill('Stationery');
   await field('vendor').fill('Office Store');
   await field('payment_method').fill('Bank transfer');
+  // Cancel leaves nothing behind. OK keeps the file and shows it is ready.
   await field('files').setInputFiles(QA_IMAGE);
+  await page.getByAltText('Preview of portrait.png').waitFor();
+  if (process.env.QA_SHOTS) await page.screenshot({ path: process.env.QA_SHOTS + '/confirm.png' });
+  await page.locator('dialog dialog').getByRole('button', { name: 'Cancel' }).click();
+  assert.equal(await field('files').evaluate((el) => el.files.length), 0);
+  await field('files').setInputFiles(QA_IMAGE);
+  await click('OK');
+  await page.getByText(/1 file ready/).waitFor();
+  // Dismissing the Mac's file window must not close the form.
+  await field('files').dispatchEvent('cancel', { bubbles: true });
+  assert.equal(await field('title').inputValue(), 'Printer supplies');
   await click('Save expense');
+  await page.getByText('EXP-00001 saved. 1 receipt uploaded.').waitFor();
   await show('1 file');
 
   await fit();
@@ -90,8 +102,9 @@ try {
   await click('Receipts for EXP-00001');
   await click('Download');
   await field('files').setInputFiles(QA_IMAGE);
-  await click('Upload receipts');
+  await click('OK, upload');
   await show('Receipts (2)');
+  await page.locator('dialog').getByText('1 receipt uploaded.').waitFor();
   await fit();
   await page.locator('dialog .emp-related button').filter({ hasText: 'Archive' }).first().click();
   await page.locator('dialog dialog').getByRole('button', { name: 'Archive' }).click();
@@ -129,7 +142,7 @@ try {
   for (const label of ['Archived', 'Add category', 'Export PDF', 'Export Excel'])
     assert.equal(await button(label).count(), 0);
   await click('Receipts for EXP-00001');
-  await button('Upload receipts').waitFor();
+  await field('files').waitFor();
   assert.equal(await button('Archive expense').count(), 0);
   await click('Close');
   await click('Add expense');
@@ -143,11 +156,21 @@ try {
     mimeType: 'image/png',
     buffer: Buffer.from('invalid'),
   });
-  await click('Save expense');
-  await page.getByText(/Receipt upload failed/).waitFor();
+  await page.getByText(/Unreadable file/).waitFor();
+  assert.ok(await button('OK').isDisabled());
+  await page.locator('dialog dialog').getByRole('button', { name: 'Cancel' }).click();
   await field('files').setInputFiles(QA_IMAGE);
-  await click('Upload receipts');
-  await show('Receipts (1)');
+  await click('OK');
+  // A failure after saving keeps the expense and offers the upload again.
+  await page.route('**/receipts/', (route) => route.fulfill({ status: 500, body: '' }));
+  await click('Save expense');
+  await page.getByText(/file upload failed/).waitFor();
+  await page.unroute('**/receipts/');
+  await field('files').setInputFiles([QA_IMAGE, process.env.QA_PDF]);
+  await page.getByAltText('Preview of contract.pdf').waitFor();
+  await click('OK, upload');
+  await show('Receipts (2)');
+  await page.locator('dialog').getByText('2 receipts uploaded.').waitFor();
   await click('Close');
   await show('2 expenses · Total');
   await page.getByRole('link', { name: 'Employees' }).click();
