@@ -7,6 +7,7 @@ import logging
 import os
 import plistlib
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -18,10 +19,16 @@ from urllib.parse import quote
 PAYLOAD = Path(__file__).resolve().parent
 PREFIX = "local.wecan.management"
 LOCAL = "http://127.0.0.1:8000/"
-# v1.0.0 offered a custom address on port 80. Its relay is stopped on upgrade and
-# its shortcut and hosts entry are only recognised so that they can be replaced.
-OLD_ALIAS = "http://wecanmanagement/"
+HOST = "wecanmanagement"
+# The same server under an easier name, through one line in /etc/hosts.
+ADDRESS = f"http://{HOST}:8000/"
+# v1.0.0 used port 80 and a relay. The relay is stopped on upgrade, its hosts line
+# is still used, and its shortcut is replaced.
+OLD_ALIAS = f"http://{HOST}/"
+SHORTCUTS = tuple(plistlib.dumps({"URL": url}) for url in (OLD_ALIAS, LOCAL, ADDRESS))
 MARK = "127.0.0.1 wecanmanagement # WeCan Management"
+ADD_HOST = """if /usr/bin/grep -Eq '(^|[[:space:]])wecanmanagement([[:space:]]|$)' /etc/hosts; then exit 1; fi
+/usr/bin/printf '\\n127.0.0.1 wecanmanagement # WeCan Management\\n' >> /etc/hosts"""
 REMOVE_HOST = "/usr/bin/sed -i '' '/^127[.]0[.]0[.]1 wecanmanagement # WeCan Management$/d' /etc/hosts"
 
 
@@ -43,13 +50,19 @@ def choose(text, *buttons):
     )
 
 
-def has_old_host():
-    return MARK in Path("/etc/hosts").read_text().splitlines()
+def hosts():
+    return Path("/etc/hosts").read_text(errors="replace").splitlines()
 
 
-def remove_old_host():
-    # The only operation that requests administrator rights.
-    apple(f"do shell script {json.dumps(REMOVE_HOST)} with administrator privileges")
+def named():
+    """Whether any active hosts line mentions the address."""
+    return any(HOST in line.split("#")[0].split()[1:] for line in hosts())
+
+
+def host_mapping(enable):
+    # Only these two fixed commands can request administrator rights.
+    command = ADD_HOST if enable else REMOVE_HOST
+    apple(f"do shell script {json.dumps(command)} with administrator privileges")
 
 
 def write(path, content):
@@ -65,13 +78,27 @@ def python(release):
     return release / "runtime/bin/python3.13"
 
 
-def healthy(version, allow_recovery=False):
+def reachable(version):
+    """Whether the easy address reaches this server and nothing else."""
+    try:
+        # Without a hosts line the name could be looked up on the network.
+        if not named():
+            return False
+        found = socket.getaddrinfo(HOST, 8000, type=socket.SOCK_STREAM)
+        return {item[4][0] for item in found} == {"127.0.0.1"} and healthy(
+            version, allow_recovery=True, host=HOST
+        )
+    except OSError:
+        return False
+
+
+def healthy(version, allow_recovery=False, host="127.0.0.1"):
     conn = http.client.HTTPConnection("127.0.0.1", 8000, timeout=2)
     try:
         conn.request(
             "GET",
             "/api/v1/system/health/",
-            headers={"Host": "127.0.0.1"},
+            headers={"Host": host},
         )
         reply = conn.getresponse()
         return reply.getheader("X-WeCan-Release") == version and (
@@ -259,23 +286,48 @@ class Installer:
     def open(self, release):
         if not healthy(release.name, allow_recovery=True):
             raise RuntimeError("Local server unavailable")
-        url = LOCAL
-        shortcut = plistlib.dumps({"URL": url})
+        url = ADDRESS if reachable(release.name) else LOCAL
+        if url == LOCAL and named():
+            apple(
+                f'display alert "Opening the usual address" message "{ADDRESS} is not available right now, so WeCan Management opens at {LOCAL} instead. Your records are the same at both addresses."'
+            )
         if self.shortcut.parent.is_dir() and (
-            not self.shortcut.exists()
-            or self.shortcut.read_bytes()
-            in (plistlib.dumps({"URL": OLD_ALIAS}), plistlib.dumps({"URL": LOCAL}))
+            not self.shortcut.exists() or self.shortcut.read_bytes() in SHORTCUTS
         ):
-            write(self.shortcut, shortcut)
+            write(self.shortcut, plistlib.dumps({"URL": url}))
         token = self.run(release, "office_backup.py", "setup-token")
         if token:
             url += "#setup=" + quote(token, safe="")
         # Use stdin for setup tokens. No token is ever stored in the shortcut.
         apple("open location " + json.dumps(url))
 
+    def options(self):
+        path = self.root / "options.json"
+        return json.loads(path.read_text()) if path.exists() else {}
+
+    def address(self, ask_again=False):
+        """Offer the easy address once. It is optional, so nothing here is fatal."""
+        options = self.options()
+        if named() or (options.get("ADDRESS") == "off" and not ask_again):
+            return
+        choice = choose(
+            f"Use the easy address {ADDRESS} on this Mac? Your Mac asks for its password once. {LOCAL} keeps working either way.",
+            "Not now",
+            "Enable",
+        )
+        if choice == "Enable":
+            try:
+                host_mapping(True)
+            except subprocess.CalledProcessError:
+                logging.warning("The easy address was not enabled")
+                return
+        if choice != "Cancel":
+            options["ADDRESS"] = "on" if choice == "Enable" else "off"
+            write(self.root / "options.json", json.dumps(options).encode())
+
     def destinations(self):
         path = self.root / "options.json"
-        options = json.loads(path.read_text()) if path.exists() else {}
+        options = self.options()
         for label, key, base in (
             (
                 "iCloud Drive",
@@ -360,18 +412,18 @@ class Installer:
                 self.stop()
                 if action == "Uninstall":
                     if (
-                        has_old_host()
+                        MARK in hosts()
                         and choose(
-                            "Remove the old WeCan address from /etc/hosts using administrator approval?",
+                            "Remove the wecanmanagement address from /etc/hosts using administrator approval?",
                             "Keep",
                             "Remove",
                         )
                         == "Remove"
                     ):
-                        remove_old_host()
-                    if self.shortcut.exists() and self.shortcut.read_bytes() in (
-                        plistlib.dumps({"URL": OLD_ALIAS}),
-                        plistlib.dumps({"URL": LOCAL}),
+                        host_mapping(False)
+                    if (
+                        self.shortcut.exists()
+                        and self.shortcut.read_bytes() in SHORTCUTS
                     ):
                         self.shortcut.unlink()
                     self.state.unlink(missing_ok=True)
@@ -382,6 +434,7 @@ class Installer:
             if not healthy(old.name, allow_recovery=True):
                 self.stop()
                 self.start(self.stage(), recovery=True)
+            self.address(ask_again=action == "Restart")
             self.open(old)
             return
         release = self.stage()
@@ -445,6 +498,7 @@ class Installer:
             except Exception:
                 self.stop()
                 raise
+        self.address()
         self.open(release)
 
 

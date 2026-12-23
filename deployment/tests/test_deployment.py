@@ -20,6 +20,7 @@ def app(tmp_path, monkeypatch):
         app, "launch", lambda *a, **kw: pytest.fail("Never load agents during tests")
     )
     monkeypatch.setattr(control, "apple", lambda script: pytest.fail("No live dialog"))
+    monkeypatch.setattr(control, "hosts", lambda: ["127.0.0.1 localhost"])
     return app
 
 
@@ -66,7 +67,7 @@ def test_recovery_only_no_initialization(app, monkeypatch):
     monkeypatch.setattr(app, "run", lambda *args: pytest.fail("Should not initialize"))
     monkeypatch.setattr(app, "open", lambda *a: None)
     monkeypatch.setattr(app, "start", lambda *a, **kw: kw["recovery"])
-    answers = iter(["Recover", "Keep", "Keep"])
+    answers = iter(["Recover", "Keep", "Keep", "Not now"])
     monkeypatch.setattr(control, "choose", lambda *a: next(answers))
     app.interact()
     assert not app.data.exists()
@@ -245,3 +246,105 @@ def test_old_port_80_relay_is_stopped_and_its_shortcut_replaced(app, monkeypatch
     app.open(app.root)
     assert plistlib.loads(app.shortcut.read_bytes()) == {"URL": control.LOCAL}
     assert opened == [f'open location "{control.LOCAL}"']
+
+
+def test_easy_address_opens_only_when_it_reaches_this_server(app, monkeypatch):
+    monkeypatch.setattr(app, "run", lambda *a: "")
+    opened = []
+    monkeypatch.setattr(control, "apple", opened.append)
+    checked = []
+
+    def healthy(version, allow_recovery=False, host="127.0.0.1"):
+        checked.append(host)
+        return True
+
+    monkeypatch.setattr(control, "healthy", healthy)
+    found = ["127.0.0.1"]
+    monkeypatch.setattr(
+        control.socket,
+        "getaddrinfo",
+        lambda *a, **kw: [(2, 1, 6, "", (ip, 8000)) for ip in found],
+    )
+
+    def shortcut():
+        return plistlib.loads(app.shortcut.read_bytes())["URL"]
+
+    # The line v1.0.0 added is reused, and its port 80 shortcut is replaced.
+    monkeypatch.setattr(control, "hosts", lambda: ["", control.MARK])
+    app.shortcut.write_bytes(plistlib.dumps({"URL": control.OLD_ALIAS}))
+    app.open(app.root)
+    assert opened == [f'open location "{control.ADDRESS}"']
+    assert shortcut() == control.ADDRESS == "http://wecanmanagement:8000/"
+    assert control.HOST in checked
+
+    # Another computer must never be opened. Say so once and use localhost.
+    for other in (["10.0.0.9"], ["127.0.0.1", "10.0.0.9"], []):
+        found[:] = other
+        opened.clear()
+        app.open(app.root)
+        assert "display alert" in opened[0] and control.LOCAL in opened[0]
+        assert opened[1:] == [f'open location "{control.LOCAL}"']
+        assert shortcut() == control.LOCAL
+
+    # Without the line there is no lookup and no message.
+    monkeypatch.setattr(control, "hosts", lambda: ["# 127.0.0.1 wecanmanagement"])
+    monkeypatch.setattr(
+        control.socket, "getaddrinfo", lambda *a, **kw: pytest.fail("No lookup")
+    )
+    opened.clear()
+    app.open(app.root)
+    assert opened == [f'open location "{control.LOCAL}"']
+
+
+def test_easy_address_is_offered_once_and_never_blocks(app, monkeypatch):
+    asked, commands = [], []
+    answer = ["Not now"]
+
+    def choose(*args):
+        asked.append(args)
+        return answer[0]
+
+    monkeypatch.setattr(control, "choose", choose)
+    monkeypatch.setattr(control, "apple", commands.append)
+    (app.root / "options.json").write_text(json.dumps({"OFFICE_SSD": "/Volumes/A/b"}))
+    app.address()
+    app.address()
+    assert len(asked) == 1 and not commands
+    assert app.options() == {"OFFICE_SSD": "/Volumes/A/b", "ADDRESS": "off"}
+    assert "ADDRESS" not in app.env(app.root)
+
+    # Restart offers it again. A cancelled password leaves the app usable.
+    answer[0] = "Enable"
+
+    def cancelled(script):
+        raise subprocess.CalledProcessError(1, "osascript")
+
+    monkeypatch.setattr(control, "apple", cancelled)
+    app.address(ask_again=True)
+    assert len(asked) == 2 and app.options()["ADDRESS"] == "off"
+
+    monkeypatch.setattr(control, "apple", commands.append)
+    app.address(ask_again=True)
+    assert "administrator privileges" in commands[0] and "/etc/hosts" in commands[0]
+    assert app.options()["ADDRESS"] == "on"
+
+    # Nothing is asked when the line is already there, as after v1.0.0.
+    monkeypatch.setattr(control, "hosts", lambda: [control.MARK])
+    app.address(ask_again=True)
+    assert len(asked) == 3
+
+
+def test_hosts_commands_change_only_their_own_line(tmp_path):
+    path = tmp_path / "hosts"
+    original = "127.0.0.1 localhost\n10.0.0.5 printer"
+    path.write_text(original)
+
+    def shell(command):
+        command = command.replace("/etc/hosts", str(path))
+        return subprocess.run(["/bin/sh", "-c", command], check=False).returncode
+
+    assert shell(control.ADD_HOST) == 0
+    assert path.read_text().splitlines() == [*original.splitlines(), control.MARK]
+    assert shell(control.ADD_HOST) == 1
+    assert shell(control.REMOVE_HOST) == 0
+    assert path.read_text().splitlines() == original.splitlines()
