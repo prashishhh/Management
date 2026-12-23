@@ -5,11 +5,14 @@ from rest_framework.exceptions import ValidationError
 
 from accounts.permissions import OwnerOnly
 from audit.services import record_event
-from expenses.exports import XLSX_TYPE, pdf_report, workbook
+from expenses.exports import EXPENSES, XLSX_TYPE, pdf_report, workbook
 from expenses.filters import FILTERS
 
 
 class ExportActions:
+    export_layout = EXPENSES
+    export_name = "expenses"
+
     @extend_schema(
         parameters=[
             *FILTERS,
@@ -28,9 +31,11 @@ class ExportActions:
             (pdf_report, "application/pdf") if kind == "pdf" else (workbook, XLSX_TYPE)
         )
         response = HttpResponse(
-            build(data),
+            build(data, self.export_layout),
             content_type=media,
-            headers={"Content-Disposition": f'attachment; filename="expenses.{kind}"'},
+            headers={
+                "Content-Disposition": f'attachment; filename="{self.export_name}.{kind}"'
+            },
         )
-        record_event(request, "reports.expenses", "export", file_type=kind)
+        record_event(request, f"reports.{self.export_name}", "export", file_type=kind)
         return response

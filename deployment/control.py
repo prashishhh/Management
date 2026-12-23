@@ -17,11 +17,11 @@ from urllib.parse import quote
 
 PAYLOAD = Path(__file__).resolve().parent
 PREFIX = "local.wecan.management"
-ALIAS = "http://wecanmanagement/"
 LOCAL = "http://127.0.0.1:8000/"
+# v1.0.0 offered a custom address on port 80. Its relay is stopped on upgrade and
+# its shortcut and hosts entry are only recognised so that they can be replaced.
+OLD_ALIAS = "http://wecanmanagement/"
 MARK = "127.0.0.1 wecanmanagement # WeCan Management"
-ADD_HOST = """if /usr/bin/grep -Eq '(^|[[:space:]])wecanmanagement([[:space:]]|$)' /etc/hosts; then exit 1; fi
-/usr/bin/printf '\\n127.0.0.1 wecanmanagement # WeCan Management\\n' >> /etc/hosts"""
 REMOVE_HOST = "/usr/bin/sed -i '' '/^127[.]0[.]0[.]1 wecanmanagement # WeCan Management$/d' /etc/hosts"
 
 
@@ -43,11 +43,13 @@ def choose(text, *buttons):
     )
 
 
-def host_mapping(enable):
-    # Only the two fixed hosts operations can request administrator rights.
-    if (MARK in Path("/etc/hosts").read_text().splitlines()) != enable:
-        command = ADD_HOST if enable else REMOVE_HOST
-        apple(f"do shell script {json.dumps(command)} with administrator privileges")
+def has_old_host():
+    return MARK in Path("/etc/hosts").read_text().splitlines()
+
+
+def remove_old_host():
+    # The only operation that requests administrator rights.
+    apple(f"do shell script {json.dumps(REMOVE_HOST)} with administrator privileges")
 
 
 def write(path, content):
@@ -63,13 +65,13 @@ def python(release):
     return release / "runtime/bin/python3.13"
 
 
-def healthy(version, alias=False, allow_recovery=False):
-    conn = http.client.HTTPConnection("127.0.0.1", 80 if alias else 8000, timeout=2)
+def healthy(version, allow_recovery=False):
+    conn = http.client.HTTPConnection("127.0.0.1", 8000, timeout=2)
     try:
         conn.request(
             "GET",
             "/api/v1/system/health/",
-            headers={"Host": "wecanmanagement" if alias else "127.0.0.1"},
+            headers={"Host": "127.0.0.1"},
         )
         reply = conn.getresponse()
         return reply.getheader("X-WeCan-Release") == version and (
@@ -132,7 +134,6 @@ class Installer:
         label = f"{PREFIX}.{job}"
         args = {
             "web": ["-I", "-B", "server.py"],
-            "alias": ["-I", "-B", "proxy.py"],
             "backup": ["-E", "-s", "-B", "backend/office_backup.py", "scheduled"],
             "monitor": ["-I", "-B", "control.py", "monitor"],
         }[job]
@@ -147,7 +148,7 @@ class Installer:
             "StandardErrorPath": str(self.logs / f"{job}.log"),
             "ExitTimeOut": 60,
         }
-        if job in ("web", "alias"):
+        if job == "web":
             config["KeepAlive"] = True
         else:
             config["StartInterval"] = 3600 if job == "backup" else 300
@@ -159,6 +160,7 @@ class Installer:
         )
 
     def stop(self):
+        # "alias" is the v1.0.0 port 80 relay. It must not outlive an upgrade.
         for job in ("monitor", "backup", "alias", "web"):
             label = f"{PREFIX}.{job}"
             path = self.agents / (label + ".plist")
@@ -180,10 +182,8 @@ class Installer:
         write(path, plistlib.dumps(config))
         self.launch("bootstrap", self.domain, str(path))
 
-    def start(self, release, alias, recovery=False):
+    def start(self, release, recovery=False):
         self.boot(release, "web")
-        if alias:
-            self.boot(release, "alias")
         for _ in range(60):
             if healthy(release.name, allow_recovery=recovery):
                 break
@@ -192,15 +192,16 @@ class Installer:
             raise RuntimeError("Local server health check failed")
         for job in ("monitor", "backup"):
             self.boot(release, job)
+        # v1.0.0 reads "alias", so keep the key for anyone returning to it.
         write(
-            self.state, json.dumps({"version": release.name, "alias": alias}).encode()
+            self.state, json.dumps({"version": release.name, "alias": False}).encode()
         )
 
     def installed(self):
         if not self.state.exists():
-            return None, False
+            return None
         config = json.loads(self.state.read_text())
-        return self.root / "releases" / config["version"], config["alias"]
+        return self.root / "releases" / config["version"]
 
     def stage(self):
         release = self.root / "releases" / (PAYLOAD / "version").read_text().strip()
@@ -223,17 +224,17 @@ class Installer:
             cold.rename(self.data)
         # If the original database was already missing or unreadable, the
         # previous release must still be able to serve its recovery console.
-        self.start(previous, state["alias"], recovery=True)
+        self.start(previous, recovery=True)
         self.marker.unlink()
 
-    def upgrade(self, old, new, alias):
+    def upgrade(self, old, new):
         # Existing server is stopped before touching live storage. Pin a verified
         # independent archive first, then migrate an offline copy, never the original.
         cold = self.root / f"pre-update-{time.time_ns()}"
         write(
             self.marker,
             json.dumps(
-                {"version": old.name, "alias": alias, "cold": cold.name}
+                {"version": old.name, "alias": False, "cold": cold.name}
             ).encode(),
         )
         try:
@@ -249,36 +250,21 @@ class Installer:
                 self.run(new, "manage.py", "check", data=stage)
                 self.data.rename(cold)
                 stage.rename(self.data)
-                self.start(new, alias)
+                self.start(new)
             self.marker.unlink()
         except Exception:
             self.rollback()
             raise
 
-    def open(self, release, alias):
+    def open(self, release):
         if not healthy(release.name, allow_recovery=True):
             raise RuntimeError("Local server unavailable")
         url = LOCAL
-        if (
-            alias
-            and MARK in Path("/etc/hosts").read_text().splitlines()
-            and healthy(release.name, alias=True, allow_recovery=True)
-        ):
-            import socket
-
-            if {
-                result[4][0] for result in socket.getaddrinfo("wecanmanagement", 80)
-            } == {"127.0.0.1"}:
-                url = ALIAS
-        if url == LOCAL and alias:
-            apple(
-                'display alert "Using localhost instead" message "The custom address is unavailable. Check port 80 and the hosts entry."'
-            )
         shortcut = plistlib.dumps({"URL": url})
         if self.shortcut.parent.is_dir() and (
             not self.shortcut.exists()
             or self.shortcut.read_bytes()
-            in (plistlib.dumps({"URL": ALIAS}), plistlib.dumps({"URL": LOCAL}))
+            in (plistlib.dumps({"URL": OLD_ALIAS}), plistlib.dumps({"URL": LOCAL}))
         ):
             write(self.shortcut, shortcut)
         token = self.run(release, "office_backup.py", "setup-token")
@@ -346,7 +332,7 @@ class Installer:
             ):
                 self.rollback()
             return
-        old, alias = self.installed()
+        old = self.installed()
         if old and old.name == (PAYLOAD / "version").read_text().strip():
             action = choose(
                 "Open the local service or manage this installation.", "Manage", "Open"
@@ -374,17 +360,17 @@ class Installer:
                 self.stop()
                 if action == "Uninstall":
                     if (
-                        alias
+                        has_old_host()
                         and choose(
-                            "Remove the WeCan alias from /etc/hosts using administrator approval?",
+                            "Remove the old WeCan address from /etc/hosts using administrator approval?",
                             "Keep",
                             "Remove",
                         )
                         == "Remove"
                     ):
-                        host_mapping(False)
+                        remove_old_host()
                     if self.shortcut.exists() and self.shortcut.read_bytes() in (
-                        plistlib.dumps({"URL": ALIAS}),
+                        plistlib.dumps({"URL": OLD_ALIAS}),
                         plistlib.dumps({"URL": LOCAL}),
                     ):
                         self.shortcut.unlink()
@@ -395,8 +381,8 @@ class Installer:
                     return
             if not healthy(old.name, allow_recovery=True):
                 self.stop()
-                self.start(self.stage(), alias, recovery=True)
-            self.open(old, alias)
+                self.start(self.stage(), recovery=True)
+            self.open(old)
             return
         release = self.stage()
         if old:
@@ -410,12 +396,12 @@ class Installer:
             if choice == "Open current":
                 if not healthy(old.name, allow_recovery=True):
                     self.stop()
-                    self.start(old, alias, recovery=True)
-                self.open(old, alias)
+                    self.start(old, recovery=True)
+                self.open(old)
                 return
             if choice != "Update":
                 return
-            self.upgrade(old, release, alias)
+            self.upgrade(old, release)
         else:
             existing = (self.data / "office.sqlite3").is_file()
             history = any(
@@ -451,25 +437,15 @@ class Installer:
                 != "Recover"
             ):
                 return
-            option = choose(
-                "Enable http://wecanmanagement? This adds a loopback entry to /etc/hosts with administrator approval. Localhost needs no system changes.",
-                "Localhost",
-                "Enable",
-            )
-            if option == "Cancel":
-                return
-            alias = option == "Enable"
-            if alias:
-                host_mapping(True)
             if not self.destinations():
                 return
             self.stop()
             try:
-                self.start(release, alias, recovery=True)
+                self.start(release, recovery=True)
             except Exception:
                 self.stop()
                 raise
-        self.open(release, alias)
+        self.open(release)
 
 
 def main():
@@ -494,11 +470,9 @@ def main():
         except BlockingIOError:
             return
         if sys.argv[1:] == ["monitor"]:
-            release, alias = installer.installed()
+            release = installer.installed()
             if release and not healthy(release.name):
                 logging.warning("Service unavailable or in recovery mode")
-            elif release and alias and not healthy(release.name, alias=True):
-                logging.warning("Custom URL unavailable")
             return
         try:
             installer.interact()

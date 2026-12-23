@@ -14,6 +14,7 @@ from documents.models import Document
 from documents.paths import managed_folder, managed_path
 from employees.models import Employee, Leave
 from expenses.models import Expense
+from income.models import Income
 from letters.models import Letter
 from payroll.models import PayrollEntry
 
@@ -101,7 +102,15 @@ def inspect_records():
                 issues.append({"resource": table, "id": row_id, "issue": "broken_link"})
         count = sum(
             check_history(model, issues)
-            for model in (Employee, Leave, Expense, Letter, PayrollEntry, Document)
+            for model in (
+                Employee,
+                Leave,
+                Expense,
+                Income,
+                Letter,
+                PayrollEntry,
+                Document,
+            )
         )
         files = list(Document.objects.values_list("pk", "file", "checksum"))
         known = {name for _, name, _ in files}

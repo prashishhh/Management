@@ -23,6 +23,7 @@ class DocumentSerializer(StrictRecordSerializer):
             "employee",
             "expense",
             "letter",
+            "income",
             "created_at",
             "updated_at",
             "archived_at",
@@ -32,7 +33,7 @@ class DocumentSerializer(StrictRecordSerializer):
         if (
             hasattr(data, "keys")
             and not self.context["request"].user.is_superuser
-            and "employee" in data
+            and {"employee", "income"} & set(data.keys())
         ):
             raise PermissionDenied()
         if (
@@ -62,7 +63,9 @@ class DocumentSerializer(StrictRecordSerializer):
         if self.instance:
             return attrs
         parents = [
-            attrs[key] for key in ("employee", "expense", "letter") if attrs.get(key)
+            attrs[key]
+            for key in ("employee", "expense", "letter", "income")
+            if attrs.get(key)
         ]
         if len(parents) > 1 or any(parent.archived_at for parent in parents):
             raise serializers.ValidationError("Link to at most one active record.")

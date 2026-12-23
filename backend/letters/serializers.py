@@ -41,6 +41,7 @@ class LetterSerializer(StrictRecordSerializer):
             "date",
             "date_bs",
             "status",
+            "body",
             "remarks",
             "attachment_count",
             "created_at",
@@ -56,6 +57,14 @@ class LetterSerializer(StrictRecordSerializer):
         if direction == "OUT" and attrs.get("sender_reference"):
             raise serializers.ValidationError(
                 {"sender_reference": "Only incoming letters have sender references."}
+            )
+        if direction == "IN" and attrs.get("body"):
+            raise serializers.ValidationError(
+                {"body": "Only outgoing letters have letter text."}
+            )
+        if len(attrs.get("body", "")) > 50000:
+            raise serializers.ValidationError(
+                {"body": "Use at most 50,000 characters."}
             )
         statuses = STATUSES[direction]
         if not record:
@@ -79,7 +88,7 @@ class LetterSerializer(StrictRecordSerializer):
         ):
             if any(
                 attrs[key] != getattr(record, key)
-                for key in ("party", "subject", "sender_reference")
+                for key in ("party", "subject", "sender_reference", "body")
                 if key in attrs
             ):
                 raise serializers.ValidationError(

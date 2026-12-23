@@ -7,19 +7,21 @@ from rest_framework.exceptions import ValidationError
 
 
 def report_rows(data):
-    expenses = data["expenses"]
-    yield "Expenses", "Records", expenses["count"]
-    yield "Expenses", "Total (NPR)", Decimal(expenses["total_npr"])
-    for key, label in (
-        ("monthly", "Month"),
-        ("yearly", "Year"),
-        ("categories", "Expense category"),
-        ("payment_methods", "Payment method"),
-        ("payroll_npr", "Payroll"),
-    ):
-        group = data[key] if key == "payroll_npr" else expenses[key]
-        for name, value in group.items():
-            yield label + " (NPR)", name, Decimal(value)
+    for key, label in (("income", "Income"), ("expenses", "Expenses")):
+        yield label, "Records", data[key]["count"]
+        yield label, "Total (NPR)", Decimal(data[key]["total_npr"])
+    yield "Net", "Income less expenses (NPR)", Decimal(data["net_npr"])
+    for key, label in (("income", "Income"), ("expenses", "Expense")):
+        for group, name in (
+            ("monthly", "month"),
+            ("yearly", "year"),
+            ("categories", "category"),
+            ("payment_methods", "payment method"),
+        ):
+            for item, value in data[key][group].items():
+                yield f"{label} {name} (NPR)", item, Decimal(value)
+    for name, value in data["payroll_npr"].items():
+        yield "Payroll (NPR)", name, Decimal(value)
     for name, value in data["employees"].items():
         yield "Employment", name, value
     for name, value in data["leave_requests"].items():
@@ -34,7 +36,7 @@ def report_rows(data):
 
 
 def subtitle(data):
-    return f"{data['from']} to {data['to']} (AD)    |    Expense grouping in {data['calendar']}"
+    return f"{data['from']} to {data['to']} (AD)    |    Months and years in {data['calendar']}"
 
 
 def workbook(data):

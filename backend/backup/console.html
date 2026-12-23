@@ -112,7 +112,7 @@ async function refresh(){
     if(b.last_verified)lines.push("Last verified · "+new Date(b.last_verified).toLocaleString());
     for(const [name,online] of Object.entries(b.destinations)){
       const copy=b.copies?.[name];
-      lines.push(name+" · "+(online?"available":"unavailable")+(copy?.error?" · copy failed":copy?.last_copy?" · copied "+new Date(copy.last_copy).toLocaleString():""));
+      lines.push(name+" · "+(online?"available":"unavailable")+(copy?.error?" · copy failed"+(copy.reason?" ("+copy.reason+")":""):copy?.last_copy?" · copied "+new Date(copy.last_copy).toLocaleString():""));
     }
     el("status").textContent=lines.join("\n");
   }

@@ -8,7 +8,7 @@ from io import BytesIO
 from PIL import Image, ImageOps
 
 
-def decode(data, kind, page):
+def decode(data, kind, page, limit=1400):
     if kind == "PDF":
         import pypdfium2 as pdfium
 
@@ -22,7 +22,9 @@ def decode(data, kind, page):
                 if not math.isfinite(size) or size <= 0:
                     raise ValueError
                 if page:
-                    bitmap = sheet.render(scale=min(2, 1400 / size))
+                    bitmap = sheet.render(
+                        scale=min(2 if limit == 1400 else 6, limit / size)
+                    )
                     return bitmap.to_pil().copy()
         return None
     with Image.open(BytesIO(data), formats=[kind]) as image:
@@ -36,12 +38,12 @@ def decode(data, kind, page):
     with Image.open(BytesIO(data), formats=[kind]) as image:
         image.load()
         if page:
-            image.thumbnail((1400, 1400))
+            image.thumbnail((limit, limit))
             return ImageOps.exif_transpose(image).convert("RGB")
 
 
 if __name__ == "__main__":
-    result = decode(sys.stdin.buffer.read(), sys.argv[1], int(sys.argv[2]))
+    result = decode(sys.stdin.buffer.read(), sys.argv[1], *map(int, sys.argv[2:]))
     if result:
         result.info.clear()
         result.save(sys.stdout.buffer, "PNG")

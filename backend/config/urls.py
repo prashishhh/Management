@@ -14,6 +14,7 @@ from employees.views.leave import LeaveViewSet
 from employees.views.profiles import EmployeeViewSet
 from expenses.views import ExpenseViewSet
 from expenses.views.categories import CategoryViewSet
+from income.views import IncomeCategoryViewSet, IncomeViewSet
 from letters.views import LetterViewSet
 from payroll.views import PayrollEntryViewSet
 from reports.dashboard import DashboardView
@@ -25,6 +26,8 @@ router.register("employees", EmployeeViewSet)
 router.register("employee-leaves", LeaveViewSet)
 router.register("expenses", ExpenseViewSet)
 router.register("expense-categories", CategoryViewSet)
+router.register("income", IncomeViewSet)
+router.register("income-categories", IncomeCategoryViewSet)
 router.register("letters", LetterViewSet)
 router.register("documents", DocumentViewSet)
 router.register("payroll", PayrollEntryViewSet)

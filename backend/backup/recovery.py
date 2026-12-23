@@ -9,7 +9,15 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from .archive import DB, check_files, connect, has_schema, inspect_database, unpack
+from .archive import (
+    DB,
+    check_files,
+    connect,
+    has_schema,
+    inspect_database,
+    same_records,
+    unpack,
+)
 from .catalog import log
 from .storage import BackupError, atomic_write, parse_code, read_json, sync_dir
 
@@ -108,7 +116,7 @@ def prepare(target, manifest):
         db.commit()
     upgraded = inspect_database(target / DB)
     if (
-        upgraded["counts"] != manifest["counts"]
+        not same_records(upgraded, manifest)
         or upgraded["documents"] != manifest["documents"]
     ):
         raise BackupError("Migration changed the expected records.")
@@ -134,7 +142,7 @@ def activate(store, target, manifest):
         target.rename(store.data)
         sync_dir(store.data.parent)
         current = inspect_database(store.db)
-        if current["counts"] != manifest["counts"]:
+        if not same_records(current, manifest):
             raise BackupError("Live database failed final checks.")
         check_files(store.data, current)
         log(

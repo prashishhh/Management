@@ -25,15 +25,20 @@ class Document(Record):
         "letters.Letter", null=True, blank=True, on_delete=models.PROTECT
     )
 
+    income = models.ForeignKey(
+        "income.Income", null=True, blank=True, on_delete=models.PROTECT
+    )
+
     description = models.TextField(blank=True)
 
     class Meta:
         constraints = (
             models.CheckConstraint(
                 condition=(
-                    models.Q(employee=None, expense=None)
-                    | models.Q(employee=None, letter=None)
-                    | models.Q(expense=None, letter=None)
+                    models.Q(employee=None, expense=None, letter=None)
+                    | models.Q(employee=None, expense=None, income=None)
+                    | models.Q(employee=None, letter=None, income=None)
+                    | models.Q(expense=None, letter=None, income=None)
                 ),
                 name="document_single_parent",
             ),

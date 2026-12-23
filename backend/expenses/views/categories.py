@@ -22,5 +22,5 @@ class CategoryViewSet(
     def perform_create(self, serializer):
         category = serializer.save()
         record_event(
-            self.request, "expenses.expensecategory", "create", name=category.name
+            self.request, category._meta.label_lower, "create", name=category.name
         )

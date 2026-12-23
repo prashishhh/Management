@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "accounts",
     "employees",
     "expenses",
+    "income",
     "letters",
     "documents",
     "payroll",
@@ -107,7 +108,7 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     "SERVE_PERMISSIONS": ["accounts.permissions.OwnerOnly"],
     "TITLE": "Office Management",
-    "VERSION": "1.0",
+    "VERSION": "1.1",
     "COMPONENT_SPLIT_REQUEST": True,
 }
 

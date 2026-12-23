@@ -6,16 +6,16 @@ import nepali_datetime
 from .models import Expense, ExpenseCategory
 
 
-def resolve_category(name):
+def resolve_category(name, model=ExpenseCategory):
     # Writes run inside the register's IMMEDIATE transaction.
     name = " ".join(name.split())
-    match = ExpenseCategory.objects.filter(name__iexact=name).order_by("name").first()
-    return match or ExpenseCategory.objects.create(name=name)
+    match = model.objects.filter(name__iexact=name).order_by("name").first()
+    return match or model.objects.create(name=name)
 
 
-def dashboard_totals(today, year_start, month_start):
+def dashboard_totals(today, year_start, month_start, model=Expense):
     # SQLite SUM uses floating point. Read each fixed-precision value before adding.
-    records = Expense.objects.filter(archived_at=None, date__range=(year_start, today))
+    records = model.objects.filter(archived_at=None, date__range=(year_start, today))
     year = month = Decimal("0.00")
     for day, amount in records.values_list("date", "amount").iterator():
         year += amount

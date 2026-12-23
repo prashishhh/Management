@@ -14,22 +14,8 @@ from .exports import ExportActions
 from .receipts import ReceiptActions
 
 
-@extend_schema_view(
-    list=extend_schema(parameters=[*FILTERS, OpenApiParameter("archived", bool)])
-)
-class ExpenseViewSet(ExportActions, ReceiptActions, RecordViewSet):
-    queryset = Expense.objects.select_related("category").annotate(
-        receipt_count=Count("document", filter=Q(document__archived_at=None))
-    )
-    serializer_class = ExpenseSerializer
-    filter_backends = (ExpenseFilter, ExpenseSearch)
-    search_fields = (
-        "title",
-        "category__name",
-        "vendor",
-        "description",
-        "payment_method",
-    )
+class SummaryActions:
+    """Newest-first ordering, active-only reports and totals for a money register."""
 
     def get_queryset(self):
         return super().get_queryset().order_by("-date", "-pk")
@@ -61,3 +47,21 @@ class ExpenseViewSet(ExportActions, ReceiptActions, RecordViewSet):
         if calendar not in {"AD", "BS"}:
             raise serializers.ValidationError({"calendar": "Choose AD or BS."})
         return Response(summary(self.filter_queryset(self.get_queryset()), calendar))
+
+
+@extend_schema_view(
+    list=extend_schema(parameters=[*FILTERS, OpenApiParameter("archived", bool)])
+)
+class ExpenseViewSet(ExportActions, ReceiptActions, SummaryActions, RecordViewSet):
+    queryset = Expense.objects.select_related("category").annotate(
+        receipt_count=Count("document", filter=Q(document__archived_at=None))
+    )
+    serializer_class = ExpenseSerializer
+    filter_backends = (ExpenseFilter, ExpenseSearch)
+    search_fields = (
+        "title",
+        "category__name",
+        "vendor",
+        "description",
+        "payment_method",
+    )

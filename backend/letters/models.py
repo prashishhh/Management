@@ -20,5 +20,7 @@ class Letter(Record):
     date = models.DateField()
     party = models.CharField(max_length=180)
     subject = models.CharField(max_length=240)
+    # The printed text of an outgoing letter. Remarks stay internal.
+    body = models.TextField(blank=True)
     remarks = models.TextField(blank=True)
     status = models.CharField(max_length=40)

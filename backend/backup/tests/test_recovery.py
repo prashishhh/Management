@@ -168,7 +168,7 @@ def test_bad_live_records_leave_verified_backup(store, damage):
 
 def test_scheduled_copies_and_retention(store):
     start = datetime.now(UTC).replace(hour=0, minute=0)
-    store.ssd.rmdir()
+    shutil.rmtree(store.ssd)
     pinned = create(store, "preupdate", start)
     first = create(store, "scheduled", start)
     assert not store.ssd.exists() and status(store)["status"] == "degraded"
@@ -304,3 +304,72 @@ def test_backup_preserves_legacy_document_storage_key(store):
     file = create(store)
     recovery.restore(store, file, store.key(), "RESTORE")
     assert (folder / "legacy").read_bytes() == b"archived confidential attachment"
+
+
+def test_backup_from_first_release_restores_without_income(store, tmp_path):
+    """v1.0.0 archives have no income tables. They must stay restorable."""
+    env = {"OFFICE_DATA": str(store.data), "DJANGO_SETTINGS_MODULE": "config.settings"}
+    for app, target in (("documents", "0002"), ("income", "zero")):
+        subprocess.run(
+            [sys.executable, "manage.py", "migrate", app, target],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            env={**os.environ, **env},
+            timeout=45,
+        )
+    file = create(store)
+    counts = recovery.verify(store, file, store.key())["counts"]
+    assert "income_income" not in counts and counts["documents_document"] == 1
+    recovery.restore(store, file, store.key(), "RESTORE")
+    assert recovery.condition(store, True) == "ok"
+    with closing(sqlite3.connect(store.db)) as db:
+        assert db.execute("SELECT count(*) FROM income_income").fetchone() == (0,)
+        assert db.execute("SELECT title FROM documents_document").fetchone() == (
+            "old record",
+        )
+
+
+def test_income_is_counted_and_its_table_is_required(store):
+    with closing(sqlite3.connect(store.db)) as db:
+        db.execute("INSERT INTO income_incomecategory VALUES ('Services')")
+        db.execute(
+            "INSERT INTO income_income (created_at,updated_at,source,amount,date,"
+            "payment_method,reference,notes,category_id) VALUES "
+            "('2026-01-01','2026-01-01','Client',10,'2026-01-01','Cash','','','Services')"
+        )
+        db.commit()
+    file = create(store)
+    counts = recovery.verify(store, file, store.key())["counts"]
+    assert counts["income_income"] == counts["income_incomecategory"] == 1
+    recovery.restore(store, file, store.key(), "RESTORE")
+    with closing(sqlite3.connect(store.db)) as db:
+        assert db.execute("SELECT source FROM income_income").fetchone() == ("Client",)
+        db.execute("PRAGMA foreign_keys=OFF")
+        db.execute("DROP TABLE income_income")
+        db.commit()
+    assert recovery.condition(store) == "database_unavailable"
+
+
+def test_failed_copy_says_why_and_clears_after_success(store):
+    store.cloud.chmod(0o500)
+    try:
+        create(store)
+    finally:
+        store.cloud.chmod(0o700)
+    shutil.rmtree(store.ssd)
+    info = status(store)
+    assert info["status"] == "degraded"
+    assert "macOS did not allow access" in info["copies"]["icloud"]["reason"]
+    assert str(store.cloud) not in json.dumps(info)
+    create(store)
+    copies = status(store)["copies"]
+    assert "reason" not in copies["icloud"] and "error" not in copies["icloud"]
+    assert "no longer exists" in copies["ssd"]["reason"]
+
+
+def test_failed_backup_says_why(store):
+    shutil.rmtree(store.data / "media")
+    with pytest.raises(BackupError):
+        create(store)
+    assert "attachment is missing" in status(store)["failure"]["reason"]

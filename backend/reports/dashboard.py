@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 import nepali_datetime
 from django.db import transaction
@@ -13,6 +14,7 @@ from documents.models import Document
 from employees.models import Employee, Leave
 from expenses.models import Expense
 from expenses.services import dashboard_totals
+from income.models import Income
 from letters.models import Letter
 from payroll.models import PayrollEntry
 
@@ -69,7 +71,16 @@ class DashboardView(APIView):
                 date__gt=today,
                 date__lte=today + timedelta(days=30),
             ).order_by("date", "pk")
+            income = dashboard_totals(today, *starts(today, calendar), model=Income)
             data.update(
+                income={
+                    **income,
+                    # Payroll is a separate ledger and is not part of the net.
+                    **{
+                        "net_" + key: str(Decimal(income[key]) - Decimal(data[key]))
+                        for key in ("month_npr", "year_npr")
+                    },
+                },
                 upcoming_payments=recent_amounts(
                     upcoming, "employee_id", "employee__full_name"
                 ),

@@ -1,8 +1,10 @@
+import errno
 import json
 import os
 import re
 import secrets
 import shutil
+import stat
 import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -20,6 +22,42 @@ def available(folder):
     if folder.parts[:2] == ("/", "Volumes"):
         return len(folder.parts) >= 3 and Path(*folder.parts[:3]).is_mount()
     return True
+
+
+def explain(exc):
+    """A plain reason the owner can act on. Never includes private paths."""
+    if isinstance(exc, BackupError):
+        return str(exc)
+    code = exc.errno if isinstance(exc, OSError) else None
+    if code in (errno.EPERM, errno.EACCES):
+        return (
+            "macOS did not allow access to this folder. Allow WeCan in System "
+            "Settings > Privacy & Security > Files and Folders, or choose the "
+            "folder again."
+        )
+    if code in (errno.ENOSPC, errno.EDQUOT):
+        return "There is not enough free space."
+    if code == errno.EROFS:
+        return "The destination is read-only."
+    if code == errno.ENOENT:
+        return "The folder no longer exists. Choose the folder again."
+    if code in (errno.EDEADLK, errno.ETIMEDOUT, errno.EAGAIN):
+        return "The folder is busy or still syncing. Try again shortly."
+    if code:
+        return f"macOS reported: {os.strerror(code)}."
+    return f"Unexpected problem ({type(exc).__name__})."
+
+
+def check_destination(folder):
+    """Say why a destination cannot be used instead of only that it cannot."""
+    if folder.is_symlink():
+        raise BackupError("The destination is a link. Choose the real folder.")
+    if folder.parts[:2] == ("/", "Volumes") and not (
+        len(folder.parts) >= 3 and Path(*folder.parts[:3]).is_mount()
+    ):
+        raise BackupError("The external drive is not connected.")
+    if not stat.S_ISDIR(folder.stat().st_mode):
+        raise BackupError("The destination is not a folder. Choose the folder again.")
 
 
 def catalog(store):
@@ -129,8 +167,7 @@ def _status(store):
 
 
 def publish(source, folder, name):
-    if not available(folder):
-        raise BackupError("Destination not mounted or unavailable.")
+    check_destination(folder)
     final = folder / name
     if final.exists():
         raise BackupError("Refusing to overwrite a restore point.")
@@ -250,8 +287,12 @@ def create(store, kind="manual", now=None):
                 try:
                     publish(final, dest, name)
                     copies[label] = {"name": name, "last_copy": now.isoformat()}
-                except (BackupError, OSError):
-                    info["error"] = "copy_failed"
+                except (BackupError, OSError) as exc:
+                    info.update(
+                        error="copy_failed",
+                        reason=explain(exc),
+                        failed_at=now.isoformat(),
+                    )
             if kind in ("daily", "hourly"):
                 meta["last_scheduled"] = now.isoformat()
                 meta.setdefault("automatic", {})[name] = digest(final)
@@ -260,7 +301,11 @@ def create(store, kind="manual", now=None):
             log(store, "backup", name=name, copies=copies)
             return final
         except Exception as exc:
-            meta["failure"] = {"at": now.isoformat(), "error": type(exc).__name__}
+            meta["failure"] = {
+                "at": now.isoformat(),
+                "error": type(exc).__name__,
+                "reason": explain(exc),
+            }
             atomic_write(state, json.dumps(meta))
             log(store, "backup_failed", error=type(exc).__name__)
             raise

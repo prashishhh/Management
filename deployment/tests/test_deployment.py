@@ -29,7 +29,7 @@ def release(app, version):
     return folder
 
 
-@pytest.mark.parametrize("job", ["monitor", "web", "alias", "backup"])
+@pytest.mark.parametrize("job", ["monitor", "web", "backup"])
 def test_agents(app, job):
     config = app.definition(app.root / "release with spaces", job)
     assert plistlib.loads(plistlib.dumps(config)) == config
@@ -52,11 +52,11 @@ def test_no_overwrite_unrelated_files(app, monkeypatch):
     monkeypatch.setattr(app, "run", lambda *a: "private-token")
     opened = []
     monkeypatch.setattr(control, "apple", opened.append)
-    app.open(app.root, False)
+    app.open(app.root)
     assert "private-token" in opened[0]
     assert plistlib.loads(app.shortcut.read_bytes()) == {"URL": control.LOCAL}
     app.shortcut.write_text("Other shortcut")
-    app.open(app.root, False)
+    app.open(app.root)
     assert app.shortcut.read_text() == "Other shortcut"
 
 
@@ -66,7 +66,7 @@ def test_recovery_only_no_initialization(app, monkeypatch):
     monkeypatch.setattr(app, "run", lambda *args: pytest.fail("Should not initialize"))
     monkeypatch.setattr(app, "open", lambda *a: None)
     monkeypatch.setattr(app, "start", lambda *a, **kw: kw["recovery"])
-    answers = iter(["Recover", "Localhost", "Keep", "Keep"])
+    answers = iter(["Recover", "Keep", "Keep"])
     monkeypatch.setattr(control, "choose", lambda *a: next(answers))
     app.interact()
     assert not app.data.exists()
@@ -111,21 +111,21 @@ def test_verified_upgrade_and_rollback(app, failure, monkeypatch):
         (new / "backend/manage.py").write_text("raise SystemExit(1)")
     starts = []
 
-    def start(folder, alias, recovery=False):
+    def start(folder, recovery=False):
         starts.append(folder)
         if folder == new and failure == "server":
             (app.data / "post-upgrade-marker").touch()
             raise RuntimeError
-        app.state.write_text(json.dumps({"version": folder.name, "alias": alias}))
+        app.state.write_text(json.dumps({"version": folder.name, "alias": False}))
 
     monkeypatch.setattr(app, "start", start)
     if failure:
         with pytest.raises((RuntimeError, subprocess.CalledProcessError)):
-            app.upgrade(old, new, False)
+            app.upgrade(old, new)
         assert starts[-1] == old
         assert not (app.data / "post-upgrade-marker").exists()
     else:
-        app.upgrade(old, new, False)
+        app.upgrade(old, new)
         assert starts == [new]
     assert not app.marker.exists()
     with sqlite3.connect(app.data / "office.sqlite3") as connection:
@@ -147,7 +147,7 @@ def test_interrupted_update_between_renames(app, monkeypatch):
     )
     started = []
     monkeypatch.setattr(
-        app, "start", lambda folder, alias, recovery=False: started.append(folder)
+        app, "start", lambda folder, recovery=False: started.append(folder)
     )
     app.rollback()
     assert started == [old] and (app.data / "secret").read_text() == "previous"
@@ -165,13 +165,11 @@ def test_recovery_before_upgrade(app, monkeypatch, tmp_path):
     monkeypatch.setattr(control, "choose", lambda *args: "Open current")
     calls = []
     monkeypatch.setattr(
-        app, "start", lambda release, alias, recovery: calls.append((release, recovery))
+        app, "start", lambda release, recovery: calls.append((release, recovery))
     )
-    monkeypatch.setattr(
-        app, "open", lambda release, alias: calls.append((release, alias))
-    )
+    monkeypatch.setattr(app, "open", lambda release: calls.append((release, "opened")))
     app.interact()
-    assert calls == [(old, True), (old, False)] and not app.marker.exists()
+    assert calls == [(old, True), (old, "opened")] and not app.marker.exists()
 
 
 def test_failed_update_can_return_to_recovery_without_database(app, monkeypatch):
@@ -186,10 +184,10 @@ def test_failed_update_can_return_to_recovery_without_database(app, monkeypatch)
     monkeypatch.setattr(
         app,
         "start",
-        lambda folder, alias, recovery=False: starts.append((folder, recovery)),
+        lambda folder, recovery=False: starts.append((folder, recovery)),
     )
     with pytest.raises(RuntimeError, match="No database"):
-        app.upgrade(old, new, False)
+        app.upgrade(old, new)
     assert starts == [(old, True)]
     assert not app.marker.exists() and not app.data.exists()
 
@@ -217,3 +215,33 @@ def test_payload_verification_rejects_packaging_errors(tmp_path, monkeypatch, ch
         (payload / "app").unlink()
     with pytest.raises(RuntimeError, match="Package differs"):
         build.verify_payload(root, "example.pkg", expanded)
+
+
+def test_old_port_80_relay_is_stopped_and_its_shortcut_replaced(app, monkeypatch):
+    relay = app.agents / f"{control.PREFIX}.alias.plist"
+    relay.parent.mkdir(parents=True)
+    relay.write_text("v1.0.0 relay")
+    monkeypatch.setattr(control.time, "sleep", lambda *a: None)
+    calls = []
+    loaded = {f"{app.domain}/{control.PREFIX}.alias"}
+
+    def launch(action, *args, check=True):
+        calls.append((action, *args))
+        if action == "bootout":
+            loaded.discard(args[0])
+        found = action != "print" or args[0] in loaded
+        return subprocess.CompletedProcess(args, 0 if found else 1)
+
+    monkeypatch.setattr(app, "launch", launch)
+    app.stop()
+    assert ("bootout", f"{app.domain}/{control.PREFIX}.alias") in calls
+    assert not relay.exists() and not loaded
+
+    app.shortcut.write_bytes(plistlib.dumps({"URL": control.OLD_ALIAS}))
+    monkeypatch.setattr(control, "healthy", lambda *a, **kw: True)
+    monkeypatch.setattr(app, "run", lambda *a: "")
+    opened = []
+    monkeypatch.setattr(control, "apple", opened.append)
+    app.open(app.root)
+    assert plistlib.loads(app.shortcut.read_bytes()) == {"URL": control.LOCAL}
+    assert opened == [f'open location "{control.LOCAL}"']

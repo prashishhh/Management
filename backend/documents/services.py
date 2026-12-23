@@ -18,7 +18,7 @@ class CorruptDocument(APIException):
     default_detail = "Attachment failed verification."
 
 
-def decode(filename, data, page=0):
+def decode(filename, data, page=0, limit=1400):
     kind = KINDS.get(Path(filename).suffix.lower())
     if not kind or not 0 < len(data) <= MAX_BYTES:
         raise ValidationError("Expected PDF, JPEG or PNG up to 10 MiB.")
@@ -30,6 +30,7 @@ def decode(filename, data, page=0):
                 str(Path(__file__).with_name("render.py")),
                 kind,
                 str(page),
+                str(limit),
             ],
             input=data,
             stdout=subprocess.PIPE,

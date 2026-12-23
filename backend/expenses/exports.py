@@ -1,4 +1,5 @@
 import os
+from dataclasses import dataclass
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
@@ -7,34 +8,59 @@ import nepali_datetime
 from rest_framework.exceptions import ValidationError
 
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-COLUMNS = (
-    "Expense ID",
-    "Date (AD)",
-    "Date (BS)",
-    "Title",
-    "Category",
-    "Vendor",
-    "Payment",
-    "Receipts",
-    "Amount (NPR)",
+
+
+@dataclass(frozen=True)
+class Layout:
+    """How one register is laid out in Excel and PDF downloads."""
+
+    name: str
+    heading: str
+    columns: tuple
+    # Code, then the values between the dates and the amount, in column order.
+    fields: tuple
+    text_label: str
+    text_field: str
+
+    def cells(self, record):
+        code, *values = (getattr(record, field) for field in self.fields)
+        return (
+            code,
+            record.date.isoformat(),
+            nepali_datetime.date.from_datetime_date(record.date).isoformat(),
+            *values,
+            record.amount,
+        )
+
+
+EXPENSES = Layout(
+    name="Expenses",
+    heading="Expense register",
+    columns=(
+        "Expense ID",
+        "Date (AD)",
+        "Date (BS)",
+        "Title",
+        "Category",
+        "Vendor",
+        "Payment",
+        "Receipts",
+        "Amount (NPR)",
+    ),
+    fields=(
+        "expense_code",
+        "title",
+        "category_id",
+        "vendor",
+        "payment_method",
+        "receipt_count",
+    ),
+    text_label="Description",
+    text_field="description",
 )
 
 
-def cells(expense):
-    return (
-        expense.expense_code,
-        expense.date.isoformat(),
-        nepali_datetime.date.from_datetime_date(expense.date).isoformat(),
-        expense.title,
-        expense.category_id,
-        expense.vendor,
-        expense.payment_method,
-        expense.receipt_count,
-        expense.amount,
-    )
-
-
-def workbook(records):
+def workbook(records, layout=EXPENSES):
     from xlsxwriter import Workbook
 
     output = BytesIO()
@@ -47,7 +73,7 @@ def workbook(records):
             "strings_to_urls": False,
         },
     ) as book:
-        sheet = book.add_worksheet("Expenses")
+        sheet = book.add_worksheet(layout.name)
         heading = book.add_format(
             {"bold": True, "font_color": "white", "bg_color": "#183750"}
         )
@@ -56,20 +82,22 @@ def workbook(records):
             {"bold": True, "num_format": "#,##0.00", "top": 1}
         )
         sheet.freeze_panes(1, 1)
-        sheet.write_row(0, 0, (*COLUMNS, "Description"), heading)
+        sheet.write_row(0, 0, (*layout.columns, layout.text_label), heading)
         for index, width in enumerate((16, 15, 15, 35, 22, 26, 20, 12, 24, 52)):
             sheet.set_column(index, index, width)
         total = Decimal("0.00")
         count = 0
         for count, record in enumerate(records, 1):
-            if count > 1048574 or len(record.description) > 32767:
+            text = getattr(record, layout.text_field)
+            if count > 1048574 or len(text) > 32767:
                 raise ValidationError(
-                    "Excel limits exceeded. Narrow the filters or shorten the description."
+                    "Excel limits exceeded. Narrow the filters or shorten the "
+                    f"{layout.text_label.lower()}."
                 )
-            row = cells(record)
+            row = layout.cells(record)
             sheet.write_row(count, 0, row[:-1])
             sheet.write_number(count, 8, record.amount, money)
-            sheet.write_string(count, 9, record.description)
+            sheet.write_string(count, 9, text)
             total += record.amount
         if count:
             sheet.autofilter(0, 0, count, 9)
@@ -84,7 +112,7 @@ def workbook(records):
     return output.getvalue()
 
 
-def pdf_report(records):
+def pdf_report(records, layout=EXPENSES):
     from fpdf import FPDF
     from fpdf.fonts import FontFace
 
@@ -104,7 +132,7 @@ def pdf_report(records):
     pdf.add_page()
     pdf.set_text_color(24, 55, 80)
     pdf.set_font("Office", size=17)
-    pdf.cell(0, 10, "Expense register", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 10, layout.heading, new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Office", size=8)
     total = Decimal("0.00")
     count = 0
@@ -118,9 +146,9 @@ def pdf_report(records):
         headings_style=FontFace(color=255, fill_color=(24, 55, 80)),
         text_align=("LEFT",) * 7 + ("RIGHT", "RIGHT"),
     ) as table:
-        table.row(COLUMNS)
+        table.row(layout.columns)
         for count, record in enumerate(records, 1):
-            row = cells(record)
+            row = layout.cells(record)
             table.row(
                 [
                     *(" ".join(str(value).split()) for value in row[:-1]),

@@ -38,12 +38,36 @@ REQUIRED_TABLES = frozenset(
 )
 
 
-def has_schema(db):
-    tables = {
+# Added after the first release. Backups made before then do not contain them.
+ADDED_TABLES = {"income": ("income_income", "income_incomecategory")}
+
+
+def table_names(db):
+    return {
         row[0]
         for row in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
     }
-    return REQUIRED_TABLES <= tables
+
+
+def has_schema(db):
+    tables = table_names(db)
+    if not REQUIRED_TABLES <= tables:
+        return False
+    applied = {row[0] for row in db.execute("SELECT app FROM django_migrations")}
+    return all(
+        set(names) <= tables for app, names in ADDED_TABLES.items() if app in applied
+    )
+
+
+def same_records(current, manifest):
+    """Every recorded count matches. Tables added by an upgrade must be empty."""
+    return (
+        all(
+            manifest["counts"].get(table, 0) == count
+            for table, count in current["counts"].items()
+        )
+        and manifest["counts"].keys() <= current["counts"].keys()
+    )
 
 
 MAX_DATABASE = 8 * 1024**3
@@ -80,9 +104,11 @@ def inspect_database(path):
             "SELECT 1 FROM accounts_user WHERE is_superuser=1 AND is_active=1"
         ).fetchone():
             raise BackupError("An active owner is required.")
+        present = table_names(db)
+        added = [name for names in ADDED_TABLES.values() for name in names]
         counts = {
             table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
-            for table in TABLES
+            for table in (*TABLES, *(name for name in added if name in present))
         }
         files = {}
         for name, checksum in db.execute(

@@ -108,7 +108,7 @@ def build(folder, version, cache):
     )
     copy_backend(payload / "backend")
     copy_webapp(payload / "backend/webapp")
-    for filename in ("control.py", "server.py", "proxy.py"):
+    for filename in ("control.py", "server.py"):
         shutil.copy2(HERE / filename, payload / filename)
     (payload / "version").write_text(version)
     (contents / "Info.plist").write_bytes(

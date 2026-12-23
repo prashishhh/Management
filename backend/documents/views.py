@@ -23,6 +23,7 @@ from .services import decode, verified_bytes
                 "employee",
                 "expense",
                 "letter",
+                "income",
                 "category",
                 "archived",
                 "from",
@@ -36,7 +37,7 @@ class DocumentViewSet(RegisterViewSet):
     serializer_class = DocumentSerializer
     parser_classes = (MultiPartParser, JSONParser)
     http_method_names = ("get", "post", "patch", "delete", "options")
-    filter_fields = ("employee", "expense", "letter", "category")
+    filter_fields = ("employee", "expense", "letter", "income", "category")
     date_field = "created_at__date"
     search_fields = ("title", "filename", "category", "description")
 
