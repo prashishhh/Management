@@ -38,8 +38,8 @@ export default function Employees({ owner, search, setSearch, refreshOverview })
   function saved(result) {
     if (!person) clear();
     refresh();
-    setNotice(result.full_name + (person ? ' updated.' : ' added.'));
-    view(result);
+    setNotice(result.full_name + ' saved.');
+    close();
   }
   return (
     <div className="admin-dashboard emp">

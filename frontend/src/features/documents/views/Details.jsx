@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dialog, Failure, useAction } from '../../registers/components/Controls';
+import { Dialog, Done, Failure, useAction } from '../../registers/components/Controls';
 import Related from '../../registers/components/Related';
 import useRecords from '../../../hooks/useRecords';
 import { downloadDocument } from '../api';
@@ -103,7 +103,7 @@ export default function Details({ record, owner, initialTab, edit, archive, clos
         {owner && (
           <button
             disabled={busy}
-            className={record.archived_at ? 'emp-primary' : 'emp-warning'}
+            className={record.archived_at ? 'emp-secondary' : 'emp-warning'}
             onClick={archive}
           >
             {record.archived_at ? 'Restore document' : 'Archive document'}
@@ -116,13 +116,14 @@ export default function Details({ record, owner, initialTab, edit, archive, clos
         )}
         {!record.archived_at && (
           <button
-            className="emp-primary"
+            className="emp-secondary"
             disabled={busy}
             onClick={() => run(() => downloadDocument(record))}
           >
             {busy ? 'Downloading…' : 'Download'}
           </button>
         )}
+        <Done close={close} busy={busy} />
       </footer>
     </Dialog>
   );

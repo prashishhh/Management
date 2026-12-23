@@ -128,7 +128,7 @@ export default function Letters({ owner, search, setSearch, refreshOverview }) {
           </div>
         )}
       </section>
-      {mode === 'letterhead' && owner && <Letterhead close={close} />}
+      {mode === 'letterhead' && owner && <Letterhead close={close} saved={refresh} />}
       {mode === 'filters' && (
         <Filters
           {...{ direction, filters, close }}

@@ -1,4 +1,6 @@
+import re
 from io import BytesIO
+from zipfile import ZipFile
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -101,3 +103,62 @@ def test_letter_text_is_outgoing_only_and_fixed_once_sent(staff):
     assert staff.patch(path, {"status": "Sent"}, format="json").status_code == 200
     assert staff.patch(path, {"body": "Other"}, format="json").status_code == 400
     assert staff.get(path + "pdf/").status_code == 200
+
+
+def test_exports_use_the_letterhead_and_company_details(owner):
+    for number in range(60):
+        entry = {
+            "date": "2024-04-13",
+            "title": f"Entry {number}",
+            "category": "Rent",
+            "amount": "10.00",
+            "payment_method": "Cash",
+        }
+        assert owner.post("/api/v1/expenses/", entry, format="json").status_code == 201
+    period = "&from=2024-04-01&to=2024-04-30"
+    paths = ("expenses/export/?type=", "income/export/?type=", "reports/export/?type=")
+
+    def export(path, kind):
+        extra = period if path.startswith("reports") else ""
+        return owner.get(f"/api/v1/{path}{kind}{extra}")
+
+    def first_cells(response):
+        """The first column of the first five rows, and the sheet's XML."""
+        assert response.status_code == 200, response.content
+        with ZipFile(BytesIO(response.content)) as book:
+            xml = book.read("xl/worksheets/sheet1.xml").decode()
+            shared = []
+            if "xl/sharedStrings.xml" in book.namelist():
+                source = book.read("xl/sharedStrings.xml").decode()
+                shared = re.findall(r"<t[^>]*>(.*?)</t>", source, re.S)
+        cells = {}
+        for row, kind, value in re.findall(
+            r'<c r="A(\d)"[^>]*?t="(s|inlineStr)"[^>]*>(?:<v>|<is><t[^>]*>)(.*?)<', xml
+        ):
+            cells[int(row)] = shared[int(value)] if kind == "s" else value
+        return [cells.get(row) for row in range(1, 6)], xml
+
+    plain, _ = first_cells(export(paths[0], "xlsx"))
+    assert plain[0] == "Expense ID"
+    assert pages(export(paths[0], "pdf"))[0].mediabox.width > 800
+
+    head = owner.post(HEAD, {"file": sheet()}).json()["letterhead"]
+    # A letterhead without details leaves Excel files as they were.
+    assert first_cells(export(paths[0], "xlsx"))[0] == plain
+    details = "Sample Company\nReg. No. 1\n\n=1+1"
+    url = f"/api/v1/documents/{head['id']}/"
+    assert owner.patch(url, {"description": details}, format="json").status_code == 200
+    for path in paths:
+        for page in pages(export(path, "pdf")):
+            assert len(page.images) == 1
+            assert page.mediabox.width < page.mediabox.height
+        cells, xml = first_cells(export(path, "xlsx"))
+        assert cells[:4] == ["Sample Company", "Reg. No. 1", "=1+1", None]
+        assert "<f>" not in xml
+    cells, xml = first_cells(export(paths[0], "xlsx"))
+    assert cells[4] == "Expense ID" and '<autoFilter ref="A5:J65"' in xml
+    assert len(pages(export(paths[0], "pdf"))) > 1
+
+    # Replacing the page keeps the details.
+    second = owner.post(HEAD, {"file": sheet()}).json()["letterhead"]
+    assert second["description"] == details

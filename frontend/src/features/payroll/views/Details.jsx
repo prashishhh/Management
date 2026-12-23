@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dialog } from '../../registers/components/Controls';
+import { Dialog, Done } from '../../registers/components/Controls';
 import Related from '../../registers/components/Related';
 import { kinds, money } from '../model/ledger';
 import { Person } from '../components/Fields';
@@ -58,14 +58,15 @@ export default function Details({ record, employee, close, archive, statement })
         )}
       </div>
       <footer className="emp-actions">
-        <button className={record.archived_at ? 'emp-primary' : 'emp-warning'} onClick={archive}>
+        <button className={record.archived_at ? 'emp-secondary' : 'emp-warning'} onClick={archive}>
           {record.archived_at ? 'Restore entry' : 'Archive entry'}
         </button>
         {employee && !record.archived_at && (
-          <button className="emp-primary" onClick={statement}>
+          <button className="emp-secondary" onClick={statement}>
             Statement
           </button>
         )}
+        <Done close={close} />
       </footer>
     </Dialog>
   );

@@ -1,4 +1,4 @@
-"""The office letterhead and printable outgoing letters.
+"""The office letterhead, printable outgoing letters and the page for PDF exports.
 
 The letterhead is an ordinary private document in its own category, so it is
 backed up, checked and logged like every other file. The newest current one is used.
@@ -19,8 +19,7 @@ A4 = 210 / 297
 # 300 dots per inch on the long side of A4.
 PRINT = 3508
 # Clear of the header rule and the footer rule on the office's letterhead, in mm.
-WITH_LETTERHEAD = {"top": 57, "bottom": 34, "side": 22}
-PLAIN = {"top": 25, "bottom": 22, "side": 22}
+WITH_LETTERHEAD = {"top": 57, "bottom": 34}
 
 
 def current():
@@ -47,7 +46,22 @@ def page_image(filename, data):
     return image
 
 
-def letter_pdf(letter):
+def excel_heading(book, sheet):
+    """Write the company details above a table and return the rows they take."""
+    head = current()
+    lines = head.description.split("\n") if head else []
+    lines = [line.strip() for line in lines if line.strip()]
+    title = book.add_format({"bold": True, "font_size": 14, "font_color": "#183750"})
+    for row, line in enumerate(lines):
+        sheet.write_string(row, 0, line, None if row else title)
+    return len(lines) + 1 if lines else 0
+
+
+def office_pdf(side, top, bottom, landscape=False):
+    """A page with the office font, and the letterhead behind it when one is set.
+
+    The letterhead is portrait, so landscape applies only without it.
+    """
     from fpdf import FPDF
 
     font = Path(
@@ -59,23 +73,29 @@ def letter_pdf(letter):
         raise ValidationError("Configure OFFICE_REPORT_FONT with a Unicode font.")
     head = current()
     background = page_image(head.filename, verified_bytes(head)) if head else None
-    space = WITH_LETTERHEAD if head else PLAIN
+    if head:
+        top, bottom, landscape = *WITH_LETTERHEAD.values(), False
 
     class Page(FPDF):
         def header(self):
             # Runs on every page, before any text.
             if background:
                 self.image(background, 0, 0, 210, 297)
-            self.set_y(space["top"])
+            self.set_y(top)
 
-    pdf = Page(format="A4")
-    pdf.set_title(letter.reference)
+    pdf = Page(orientation="landscape" if landscape else "portrait", format="A4")
     pdf.add_font("Office", fname=font)
     pdf.set_text_shaping(True)
-    pdf.set_margins(space["side"], space["top"], space["side"])
-    pdf.set_auto_page_break(True, margin=space["bottom"])
+    pdf.set_margins(side, top, side)
+    pdf.set_auto_page_break(True, margin=bottom)
     pdf.set_font("Office", size=11)
     pdf.add_page()
+    return pdf
+
+
+def letter_pdf(letter):
+    pdf = office_pdf(side=22, top=25, bottom=22)
+    pdf.set_title(letter.reference)
     pdf.set_text_color(23, 23, 23)
     bs = nepali_datetime.date.from_datetime_date(letter.date).isoformat()
 

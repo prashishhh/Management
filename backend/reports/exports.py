@@ -1,9 +1,7 @@
-import os
 from decimal import Decimal
 from io import BytesIO
-from pathlib import Path
 
-from rest_framework.exceptions import ValidationError
+from letters.letterhead import excel_heading, office_pdf
 
 
 def report_rows(data):
@@ -54,11 +52,12 @@ def workbook(data):
         sheet.set_column(0, 0, 30)
         sheet.set_column(1, 1, 54)
         sheet.set_column(2, 2, 26)
-        sheet.merge_range("A1:C1", "Office summary", navy)
-        sheet.merge_range("A2:C2", subtitle(data))
-        sheet.write_row(3, 0, ("Section", "Measure", "Value"), navy)
-        sheet.freeze_panes(4, 0)
-        for i, (section, name, value) in enumerate(report_rows(data), 4):
+        top = excel_heading(book, sheet)
+        sheet.merge_range(top, 0, top, 2, "Office summary", navy)
+        sheet.merge_range(top + 1, 0, top + 1, 2, subtitle(data))
+        sheet.write_row(top + 3, 0, ("Section", "Measure", "Value"), navy)
+        sheet.freeze_panes(top + 4, 0)
+        for i, (section, name, value) in enumerate(report_rows(data), top + 4):
             sheet.write_string(i, 0, section)
             sheet.write_string(i, 1, name)
             if isinstance(value, Decimal):
@@ -69,20 +68,9 @@ def workbook(data):
 
 
 def pdf_report(data):
-    from fpdf import FPDF
     from fpdf.fonts import FontFace
 
-    font = Path(
-        os.environ.get(
-            "OFFICE_REPORT_FONT", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
-        )
-    )
-    if not font.is_file():
-        raise ValidationError("Configure OFFICE_REPORT_FONT with a Unicode font.")
-    pdf = FPDF()
-    pdf.add_font("Office", fname=font)
-    pdf.set_text_shaping(True)
-    pdf.add_page()
+    pdf = office_pdf(side=10, top=10, bottom=20)
     pdf.set_text_color(24, 55, 80)
     pdf.set_font("Office", size=18)
     pdf.cell(0, 11, "Office summary", new_x="LMARGIN", new_y="NEXT")

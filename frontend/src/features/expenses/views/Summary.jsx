@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import useRecords from '../../../hooks/useRecords';
 import LoadState from '../../../components/ui/LoadState';
-import { Dialog, Failure, useAction } from '../../registers/components/Controls';
+import { Dialog, Done, Failure, useAction } from '../../registers/components/Controls';
 import { money } from '../model/expense';
 import { readExpenses, download } from '../api';
 import { expenses } from '../model/books';
@@ -105,6 +105,9 @@ export default function Summary({ book, params, owner }) {
               <span role="status">Calculating total…</span>
             )}
           </div>
+          <footer className="emp-actions">
+            <Done close={() => setOpen(false)} />
+          </footer>
         </Dialog>
       )}
     </div>

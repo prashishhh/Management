@@ -105,7 +105,8 @@ reports, documents, audit and exports. Net is income less expenses. It leaves ou
 payroll, because salaries may also be recorded as expenses.
 
 The letterhead is a private document in the Letterhead category. The newest
-current one is used, so it is included in backups. It is never part of this
+current one is used, so it is included in backups. Every PDF export is printed on
+it. Its description holds the company details written at the top of Excel exports. It is never part of this
 repository. Letter text can be edited until the letter is sent.
 
 ## Dashboard and reports

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dialog, Failure, useAction } from '../../registers/components/Controls';
+import { Dialog, Done, Failure, useAction } from '../../registers/components/Controls';
 import Related from '../../registers/components/Related';
 import { displayDate } from '../../employees/model/profile';
 import { saveLeave } from '../../employees/api';
@@ -116,22 +116,23 @@ export default function Details({ record, person, edit, archive, close, done }) 
           </Related>
         )}
       </div>
-      {!frozen && (
-        <footer className="emp-actions">
+      <footer className="emp-actions">
+        {!frozen && (
           <button
             disabled={busy}
-            className={archived ? 'emp-primary' : 'emp-warning'}
+            className={archived ? 'emp-secondary' : 'emp-warning'}
             onClick={archive}
           >
             {archived ? 'Restore leave' : 'Archive leave'}
           </button>
-          {!archived && (
-            <button disabled={busy} className="emp-secondary" onClick={edit}>
-              Edit leave
-            </button>
-          )}
-        </footer>
-      )}
+        )}
+        {!frozen && !archived && (
+          <button disabled={busy} className="emp-secondary" onClick={edit}>
+            Edit leave
+          </button>
+        )}
+        <Done close={close} busy={busy} />
+      </footer>
     </Dialog>
   );
 }

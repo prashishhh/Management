@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Related from '../../registers/components/Related';
-import { Confirmation, Dialog, Failure, Success } from '../../registers/components/Controls';
+import { Confirmation, Dialog, Done, Failure, Success } from '../../registers/components/Controls';
 import { download, changeArchive } from '../../registers/api';
 import { uploadScan } from '../api';
 import ScanField from '../components/ScanField';
@@ -47,6 +47,9 @@ function Preview({ file, close }) {
           </form>
         )}
       </div>
+      <footer className="emp-actions">
+        <Done close={close} />
+      </footer>
     </Dialog>
   );
 }

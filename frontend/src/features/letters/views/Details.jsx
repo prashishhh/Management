@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dialog, Failure, useAction } from '../../registers/components/Controls';
+import { Dialog, Done, Failure, useAction } from '../../registers/components/Controls';
 import { download } from '../../registers/api';
 import Related from '../../registers/components/Related';
 import Attachments from './Attachments';
@@ -81,7 +81,7 @@ export default function Details({
         {owner && (
           <button
             disabled={action.busy}
-            className={record.archived_at ? 'emp-primary' : 'emp-warning'}
+            className={record.archived_at ? 'emp-secondary' : 'emp-warning'}
             onClick={archive}
           >
             {record.archived_at ? 'Restore letter' : 'Archive letter'}
@@ -104,10 +104,11 @@ export default function Details({
           </button>
         )}
         {!record.archived_at && (
-          <button disabled={action.busy} className="emp-primary" onClick={edit}>
+          <button disabled={action.busy} className="emp-secondary" onClick={edit}>
             Edit letter
           </button>
         )}
+        <Done close={close} busy={action.busy} />
       </footer>
     </Dialog>
   );

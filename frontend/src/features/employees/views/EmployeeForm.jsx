@@ -36,7 +36,7 @@ export default function EmployeeForm({ person, choices, close, saved }) {
     const data = new FormData(event.currentTarget);
     run(async () => {
       const fields = profilePayload(data, person);
-      if (!Object.keys(fields).length) return close();
+      if (!Object.keys(fields).length) return saved(person);
       const employee = await saveEmployee(person?.id, fields);
       saved(employee);
     });

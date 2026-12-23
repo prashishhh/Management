@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Confirmation, Dialog, Failure, Success, useAction } from '../../registers/components/Controls';
+import { Confirmation, Dialog, Done, Failure, Success, useAction } from '../../registers/components/Controls';
 import Related from '../../registers/components/Related';
 import { changeArchive } from '../../registers/api';
 import { ReceiptInput } from '../components/Fields';
@@ -156,7 +156,7 @@ export default function Details({
       <footer className="emp-actions">
         {owner && (
           <button
-            className={record.archived_at ? 'emp-primary' : 'emp-warning'}
+            className={record.archived_at ? 'emp-secondary' : 'emp-warning'}
             disabled={action.busy}
             onClick={archive}
           >
@@ -164,10 +164,11 @@ export default function Details({
           </button>
         )}
         {!record.archived_at && (
-          <button disabled={action.busy} className="emp-primary" onClick={edit}>
+          <button disabled={action.busy} className="emp-secondary" onClick={edit}>
             Edit {book.one}
           </button>
         )}
+        <Done close={close} busy={action.busy} />
       </footer>
     </Dialog>
   );

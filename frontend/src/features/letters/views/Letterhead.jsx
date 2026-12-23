@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import useRecords from '../../../hooks/useRecords';
 import LoadState from '../../../components/ui/LoadState';
-import { Dialog, Failure, Success, useAction } from '../../registers/components/Controls';
+import { Dialog, Done, Failure, Field, Success, useAction } from '../../registers/components/Controls';
 import FileChooser from '../../registers/components/FileChooser';
 import { writeRecord } from '../../registers/api';
 
-export default function Letterhead({ close }) {
+export default function Letterhead({ close, saved }) {
   const state = useRecords('letters/letterhead/');
   const [notice, setNotice] = useState('');
   const { busy, error, run } = useAction();
@@ -14,8 +14,8 @@ export default function Letterhead({ close }) {
     <Dialog title="Letterhead" close={close} busy={busy}>
       <div className="emp-body">
         <p>
-          Outgoing letter PDFs are printed on this page. The text stays between its header and
-          footer on every page.
+          Outgoing letters and every PDF export are printed on this page. The text stays between
+          its header and footer.
         </p>
         <Success message={notice} />
         <Failure message={error} />
@@ -43,6 +43,36 @@ export default function Letterhead({ close }) {
             state.retry();
           }}
         />
+        {current && (
+          <form
+            id="letterhead-details"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const description = new FormData(event.currentTarget).get('details');
+              run(async () => {
+                await writeRecord('documents/' + current.id + '/', 'PATCH', { description });
+                saved('Company details saved.');
+              });
+            }}
+          >
+            <Field label="Company details for Excel files (optional)">
+              <textarea
+                key={current.id}
+                name="details"
+                rows={4}
+                maxLength={600}
+                defaultValue={current.description}
+                placeholder={'Company name\nReg. No. and PAN No.\nAddress'}
+              />
+            </Field>
+            <p className="emp-help">
+              Excel files cannot show the page above, so these lines are written at the top instead.
+            </p>
+            <button className="emp-secondary" disabled={busy}>
+              Save details
+            </button>
+          </form>
+        )}
       </div>
       <footer className="emp-actions">
         {current && (
@@ -60,9 +90,7 @@ export default function Letterhead({ close }) {
             Stop using it
           </button>
         )}
-        <button className="emp-primary" disabled={busy} onClick={close}>
-          Done
-        </button>
+        <Done close={close} busy={busy} />
       </footer>
     </Dialog>
   );

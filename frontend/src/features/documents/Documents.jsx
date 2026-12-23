@@ -36,7 +36,7 @@ export default function Documents({ owner, search, setSearch, refreshOverview })
       clear();
       setArchived(false);
     }
-    refresh(row.title + (record ? ' updated.' : ' uploaded.'));
+    refresh(row.title + (record ? ' saved.' : ' uploaded.'));
   }
   const applied = Object.entries(filters).filter(([key, value]) =>
     key === 'link' ? value?.id : value?.trim(),

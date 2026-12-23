@@ -187,6 +187,15 @@ export function Actions({ close, busy, submit, danger = false }) {
   );
 }
 
+// Every window that stays open ends with this button.
+export function Done({ close, busy }) {
+  return (
+    <button type="button" className="emp-primary" disabled={busy} onClick={close}>
+      Done
+    </button>
+  );
+}
+
 export function Confirmation({ title, description, action, submit, close, danger }) {
   const { busy, error, run } = useAction();
   return (

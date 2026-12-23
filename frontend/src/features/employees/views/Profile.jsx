@@ -1,6 +1,6 @@
 import { Avatar, Status } from '../components/Controls';
 import { useState } from 'react';
-import { Dialog } from '../../registers/components/Controls';
+import { Dialog, Done } from '../../registers/components/Controls';
 import Related from '../../registers/components/Related';
 import { displayDate } from '../model/profile';
 import Files from './Files';
@@ -112,18 +112,19 @@ export default function Profile({
           </Related>
         )}
       </div>
-      {owner && tab === 'Profile' && (
-        <footer className="emp-actions">
-          <button className={readOnly ? 'emp-primary' : 'emp-link emp-warning'} onClick={archive}>
+      <footer className="emp-actions">
+        {owner && tab === 'Profile' && (
+          <button className={readOnly ? 'emp-secondary' : 'emp-link emp-warning'} onClick={archive}>
             {readOnly ? 'Restore employee' : 'Archive employee'}
           </button>
-          {!readOnly && (
-            <button className="emp-primary" onClick={edit}>
-              Edit employee
-            </button>
-          )}
-        </footer>
-      )}
+        )}
+        {owner && tab === 'Profile' && !readOnly && (
+          <button className="emp-secondary" onClick={edit}>
+            Edit employee
+          </button>
+        )}
+        <Done close={close} />
+      </footer>
     </Dialog>
   );
 }

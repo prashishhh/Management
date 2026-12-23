@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Confirmation } from '../../registers/components/Controls';
+import { Confirmation, Success } from '../../registers/components/Controls';
 import Related from '../../registers/components/Related';
 import { changeArchive } from '../api';
 import { displayDate } from '../model/profile';
@@ -9,9 +9,11 @@ export default function Leave({ person, readOnly, refreshOverview }) {
   const [dialog, setDialog] = useState(null);
   const [archived, setArchived] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [notice, setNotice] = useState('');
   const close = () => setDialog(null);
-  function done() {
+  function done(message = 'Leave saved.') {
     close();
+    setNotice(message);
     setRevision((n) => n + 1);
     refreshOverview();
   }
@@ -32,6 +34,7 @@ export default function Leave({ person, readOnly, refreshOverview }) {
           </button>
         )}
       </div>
+      <Success message={notice} />
       <Related
         key={revision + '-' + archived}
         path={'employee-leaves/?employee=' + person.id + '&archived=' + archived}
@@ -67,7 +70,7 @@ export default function Leave({ person, readOnly, refreshOverview }) {
           </>
         )}
       </Related>
-      {dialog?.form && <LeaveForm person={person} record={dialog.row} close={close} done={done} />}
+      {dialog?.form && <LeaveForm person={person} record={dialog.row} close={close} done={() => done()} />}
       {dialog && !dialog.form && (
         <Confirmation
           title={archived ? 'Restore leave?' : 'Archive leave?'}
@@ -83,7 +86,7 @@ export default function Leave({ person, readOnly, refreshOverview }) {
           submit={archived ? 'Restore' : 'Archive'}
           action={async () => {
             await changeArchive('employee-leaves', dialog.row);
-            done();
+            done(archived ? 'Leave restored.' : 'Leave archived.');
           }}
         />
       )}

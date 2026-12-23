@@ -1,4 +1,4 @@
-import { Dialog } from '../../registers/components/Controls';
+import { Dialog, Done } from '../../registers/components/Controls';
 import { dateTime, humanize, resourceLabel } from '../model/event';
 import Snapshot from '../components/Snapshot';
 export default function Details({ event, close, history, actor }) {
@@ -41,10 +41,11 @@ export default function Details({ event, close, history, actor }) {
           Actor history
         </button>
         {event.record_id != null && (
-          <button className="emp-primary" onClick={() => history(event.resource, event.record_id)}>
+          <button className="emp-secondary" onClick={() => history(event.resource, event.record_id)}>
             Record history
           </button>
         )}
+        <Done close={close} />
       </footer>
     </Dialog>
   );

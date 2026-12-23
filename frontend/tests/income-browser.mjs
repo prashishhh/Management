@@ -122,6 +122,33 @@ try {
   await click('Edit letter');
   await click('Save changes');
   await page.getByText(/0001 saved/).waitFor();
+  await click('Letterhead');
+  await field('details').fill('Sample Company\nSample address');
+  await click('Save details');
+  await page.getByText('Company details saved.').waitFor();
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+
+  // Saving closes the window. A window that stays open ends with Done.
+  await open('Employees');
+  await click('Add employee');
+  await field('full_name').fill('Asha Karki');
+  await field('department').fill('Finance');
+  await field('designation').fill('Accountant');
+  await page.locator('dialog input[type=date]').first().fill('2024-01-01');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Add employee' }).click();
+  await page.getByText('Asha Karki saved.').waitFor();
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  await page.locator('.emp-directory').getByText('Asha Karki').first().click();
+  await click('Files');
+  await click('Upload file');
+  await field('file').setInputFiles(QA_IMAGE);
+  await click('OK');
+  await field('category').fill('Agreement');
+  await click('OK, upload');
+  await page.getByText('File uploaded.').waitFor();
+  await shot('employee-files');
+  await click('Done');
+  assert.equal(await page.locator('dialog[open]').count(), 0);
   await click('Sign out');
 
   await login('qastaff');

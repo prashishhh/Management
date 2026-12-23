@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import EmployeePicker from '../../registers/components/EmployeePicker';
-import { Dialog, Field, Failure, useAction } from '../../registers/components/Controls';
+import { Dialog, Done, Field, Failure, useAction } from '../../registers/components/Controls';
 import { readRegister } from '../../registers/api';
 import { statementPath, bases, money } from '../model/ledger';
 
@@ -100,6 +100,9 @@ export default function Statement({ initialEmployee, month, close }) {
           Viewing a statement does not issue a payslip or transfer money.
         </p>
       </div>
+      <footer className="emp-actions">
+        <Done close={close} busy={busy} />
+      </footer>
     </Dialog>
   );
 }

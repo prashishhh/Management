@@ -72,7 +72,7 @@ class LetterViewSet(RegisterViewSet):
         pagination_class=None,
     )
     def letterhead(self, request):
-        """Show, replace or stop using the page behind outgoing letters."""
+        """Show, replace or stop using the page behind letters and PDF exports."""
         if not request.user.is_superuser:
             raise PermissionDenied()
         context = self.get_serializer_context()
@@ -96,6 +96,7 @@ class LetterViewSet(RegisterViewSet):
                             "file": file,
                             "title": "Letterhead",
                             "category": CATEGORY,
+                            "description": getattr(current(), "description", ""),
                         },
                         context=context,
                     )
